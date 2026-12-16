@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+.kotlin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+out/
+
+# Local test servers
+run/
+*.log
+.DS_Store
+
+# Locally downloaded release jars
+release/

@@ -1,0 +1,77 @@
+name: KDisguises
+version: '${version}'
+main: dev.canopii.kdisguises.KDisguisesPlugin
+api-version: '1.21.4'
+description: Player disguises - skins, names, nametags and tab-list identity - with presets and a skin library.
+authors: [CanopiiDev]
+website: https://github.com/CanopiiDev/Kingdom_Disguises-Mod
+load: POSTWORLD
+
+# Commands are registered through Paper's Brigadier lifecycle API (/kdis, aliases /kdisguise, /kdisguises).
+
+permissions:
+  kdisguise.use:
+    description: Use /kdis, list presets and open the skin library GUI.
+    default: op
+  kdisguise.disguise.self:
+    description: Disguise yourself (presets, name, display name, nametag, tab-list name).
+    default: op
+  kdisguise.disguise.others:
+    description: Apply or remove disguises on other players.
+    default: op
+  kdisguise.undisguise:
+    description: Remove your own disguise.
+    default: op
+  kdisguise.skin:
+    description: Change your skin from player names and saved skins, and add skins to the library.
+    default: op
+  kdisguise.skin.upload:
+    description: Use skin sources that require uploading an image (url:, file:).
+    default: op
+  kdisguise.preset.create:
+    description: Create disguise presets.
+    default: op
+  kdisguise.preset.edit:
+    description: Edit your own disguise presets.
+    default: op
+  kdisguise.preset.delete:
+    description: Delete your own disguise presets.
+    default: op
+  kdisguise.groups:
+    description: Create, rename and delete skin groups and organise skins in your groups.
+    default: op
+  kdisguise.reload:
+    description: Reload config.yml and messages.yml.
+    default: op
+  kdisguise.seereal:
+    description: See real names in /kdis list and in tab completion of disguised players.
+    default: op
+  kdisguise.bypass.cooldown:
+    description: Bypass the skin change cooldown.
+    default: op
+  kdisguise.bypass.limits:
+    description: Bypass the per-player preset and skin limits.
+    default: op
+  kdisguise.player:
+    description: Convenience bundle for ordinary players who may disguise themselves.
+    default: false
+    children:
+      kdisguise.use: true
+      kdisguise.disguise.self: true
+      kdisguise.undisguise: true
+      kdisguise.skin: true
+      kdisguise.preset.create: true
+      kdisguise.preset.edit: true
+      kdisguise.preset.delete: true
+  kdisguise.admin:
+    description: Full access, including managing other players' disguises, presets, skins and groups.
+    default: op
+    children:
+      kdisguise.player: true
+      kdisguise.disguise.others: true
+      kdisguise.skin.upload: true
+      kdisguise.groups: true
+      kdisguise.reload: true
+      kdisguise.seereal: true
+      kdisguise.bypass.cooldown: true
+      kdisguise.bypass.limits: true

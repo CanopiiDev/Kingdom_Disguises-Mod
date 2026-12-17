@@ -1,15 +1,28 @@
-name: KDisguises
+name: KingdomOpnameUtilities
 version: '${version}'
-main: dev.canopii.kdisguises.KDisguisesPlugin
+main: dev.canopii.kingdomopname.KingdomOpnameUtilities
 api-version: '1.21.4'
-description: Player disguises - skins, names, nametags and tab-list identity - with presets and a skin library.
-authors: [CanopiiDev]
+description: 'Kingdom Opname Utilities - disguises, cinematic NPCs, custom items, bosses and war horns. Made by Damerion. Credits: NOG.'
+authors: [Damerion]
+contributors: [NOG]
 website: https://github.com/CanopiiDev/Kingdom_Disguises-Mod
 load: POSTWORLD
+softdepend: [MythicMobs]
 
-# Commands are registered through Paper's Brigadier lifecycle API (/kdis, aliases /kdisguise, /kdisguises).
+# Commands are registered through Paper's Brigadier lifecycle API:
+#   /kou (info), /kdis (disguises), /knpc (NPCs), /kitems, /kboss, /warhorn (items).
 
 permissions:
+  kingdomopname.admin:
+    description: Everything in Kingdom Opname Utilities.
+    default: op
+    children:
+      kdisguise.admin: true
+      kingdomnpcs.admin: true
+      kingdomitems.admin: true
+
+  # ---- Disguises (/kdis)
+
   kdisguise.use:
     description: Use /kdis, list presets and open the skin library GUI.
     default: op
@@ -75,3 +88,65 @@ permissions:
       kdisguise.seereal: true
       kdisguise.bypass.cooldown: true
       kdisguise.bypass.limits: true
+
+  # ---- NPCs (/knpc)
+
+  kingdomnpcs.admin:
+    description: Everything in KingdomNPCs, including /knpc reload.
+    default: op
+    children:
+      kingdomnpcs.npc: true
+      kingdomnpcs.record: true
+      kingdomnpcs.recordings: true
+      kingdomnpcs.play: true
+      kingdomnpcs.edit: true
+      kingdomnpcs.scene: true
+      kingdomnpcs.sequence: true
+  kingdomnpcs.npc:
+    description: Create, remove and configure NPCs (skin, equipment, pose, click action).
+    default: op
+  kingdomnpcs.record:
+    description: Record yourself and preview recordings.
+    default: op
+  kingdomnpcs.recordings:
+    description: Delete, rename and duplicate recordings.
+    default: op
+  kingdomnpcs.play:
+    description: Play recordings on NPCs, move and animate NPCs.
+    default: op
+  kingdomnpcs.edit:
+    description: Edit recordings (trim, cut, speed, split, merge, ...).
+    default: op
+  kingdomnpcs.scene:
+    description: Create and run multi-NPC scenes.
+    default: op
+  kingdomnpcs.sequence:
+    description: Run sequences, set click actions and flags.
+    default: op
+
+  # ---- Items, bosses and war horns (/kitems, /kboss, /warhorn)
+
+  kingdomitems.items:
+    description: Open the item menu and give custom items (/kitems)
+    default: op
+  kingdomitems.bosses:
+    description: Spawn MythicMobs bosses and mobs (/kboss)
+    default: op
+  kingdomitems.warhorn.give:
+    description: Give war horns (/warhorn give)
+    default: op
+  kingdomitems.warhorn.blow:
+    description: Blow a war horn without the item (/warhorn blow)
+    default: op
+  kingdomitems.warhorn.use:
+    description: Blow a war horn by right-clicking it
+    default: true
+  kingdomitems.admin:
+    description: Import packs and reload the configuration; includes all other permissions
+    default: op
+    children:
+      kingdomitems.items: true
+      kingdomitems.bosses: true
+      kingdomitems.warhorn.give: true
+      kingdomitems.warhorn.blow: true
+      kingdomitems.warhorn.use: true

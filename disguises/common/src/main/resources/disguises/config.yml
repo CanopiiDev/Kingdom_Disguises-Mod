@@ -1,0 +1,118 @@
+# ---------------------------------------------------------------------------
+#  KDisguises configuration
+#  Text formats use MiniMessage (https://docs.advntr.dev/minimessage/format.html).
+#  Only styling tags are allowed in disguise texts: colours, decorations,
+#  gradients, rainbow and reset. <name> is replaced with the visible name.
+# ---------------------------------------------------------------------------
+
+# Prints extra information about lookups and caching to the console.
+debug: false
+
+# Which version adapter to use: auto, 1.21.4, 26.2 or api-only.
+# api-only disables profile (name/skin) changes and keeps display names, tab names and nametags.
+# Changing this requires a restart.
+version-adapter: auto
+
+storage:
+  # Only "json" is supported. Files are written atomically.
+  type: json
+  # Folder (inside plugins/KingdomOpnameUtilities/disguises) for skins.json, groups.json, presets.json, disguises.json.
+  directory: data
+  # Changes are batched and written this many seconds after the first change.
+  save-delay-seconds: 2
+  # Keep the previous version of every file as <file>.bak (used automatically if a file is corrupt).
+  keep-backups: true
+
+cache:
+  # Mojang name -> skin lookups (also caches "no such player").
+  profile-lookups:
+    max-entries: 500
+    expire-minutes: 60
+  # Images signed through MineSkin, keyed by image hash and model. Signed textures never expire on
+  # Mojang's side, so this can be long.
+  generated-skins:
+    max-entries: 1000
+    expire-minutes: 10080
+  # Save both caches to data/cache.json on shutdown and load them on startup.
+  persist-to-disk: true
+
+network:
+  connect-timeout-seconds: 5
+  # Total time allowed for one request (MineSkin signing can take several seconds).
+  request-timeout-seconds: 20
+  # Worker threads for lookups, downloads and signing.
+  max-concurrent-requests: 4
+  user-agent: "KDisguises/{version}"
+  # Refuse to download skin URLs that resolve to loopback, private or link-local addresses.
+  block-private-addresses: true
+  max-redirects: 3
+
+skins:
+  # Model used for url:/file: images when none is given: auto (detect from pixels), classic or slim.
+  default-model: auto
+  # Maximum size of downloaded or uploaded PNG files.
+  max-upload-size-kb: 512
+  # Folder (inside plugins/KingdomOpnameUtilities/disguises) where PNG files for "file:<name>.png" sources are placed.
+  uploads-directory: uploads
+  # Accept old 64x32 skins (converted to 64x64 automatically).
+  allow-legacy-64x32: true
+  # Cooldown between skin changes that need network access (bypass: kdisguise.bypass.cooldown).
+  change-cooldown-seconds: 5
+  mojang:
+    uuid-endpoint: "https://api.mojang.com/users/profiles/minecraft/{name}"
+    profile-endpoint: "https://sessionserver.mojang.com/session/minecraft/profile/{uuid}?unsigned=false"
+  # Minecraft clients only display skins hosted and signed by Mojang. Images from URLs and uploads
+  # are signed through MineSkin (https://mineskin.org). An API key is optional but raises limits.
+  mineskin:
+    endpoint: "https://api.mineskin.org/v2/generate"
+    api-key: ""
+    # public, unlisted or private (private requires an API key)
+    visibility: unlisted
+
+disguise:
+  # Show the disguised skin and name to the disguised player as well (their own view is refreshed
+  # with a same-world respawn, like Paper's own profile changes).
+  show-to-self: true
+  # Keep disguises when players log out and back in.
+  persist-across-relog: true
+  # Keep disguises across server restarts (requires persist-across-relog).
+  persist-across-restart: true
+  # Skin used when only the name is disguised:
+  #   keep   - keep the real skin
+  #   clear  - default Steve/Alex skin
+  #   lookup - the skin of the Minecraft account with the disguise name (default skin until loaded)
+  name-only-skin: keep
+  # Refuse disguise names that belong to another online player.
+  block-online-player-names: true
+  # Replace real names with disguise names in join, quit, kick, death and advancement messages.
+  scrub-real-names-in-messages: true
+  # Replace real names with disguise names in plugin command tab completion
+  # (players with kdisguise.seereal still see real names).
+  hide-real-names-in-tab-complete: true
+  # Tell players when someone else changes their disguise.
+  notify-target: true
+
+formatting:
+  # Defaults used when a disguise sets a name but no explicit format.
+  display-name: "<name>"
+  tab-list: "<name>"
+  # Nametag decoration: text before <name> becomes the prefix, text after it the suffix, and the
+  # colour active at <name> colours the name. Minecraft always renders the profile name itself.
+  nametag: "<name>"
+  # Maximum visible length of display names, tab names and nametags.
+  max-text-length: 64
+
+nametag:
+  # Use scoreboard teams to render custom nametags.
+  enabled: true
+  # Whether disguised players with a custom nametag collide with other players.
+  collision: true
+  # How often missing nametag teams are re-created (e.g. after another plugin swaps scoreboards).
+  sync-interval-seconds: 5
+
+limits:
+  # Per-player limits (bypass: kdisguise.bypass.limits).
+  max-presets-per-player: 20
+  max-skins-per-player: 50
+  # Total number of skin groups on the server.
+  max-groups: 200

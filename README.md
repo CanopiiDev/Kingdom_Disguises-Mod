@@ -1,5 +1,8 @@
 # KDisguises
 
+> This repository also contains **KingdomNPCs**, a separate plugin for cinematic, recorded NPCs.
+> See [`Kingdom_NPCs/README.md`](Kingdom_NPCs/README.md).
+
 A Paper plugin for player disguises: change a player's skin, username, display name, nametag and
 tab-list name **without relogging**, with reusable presets and a skin library organised into groups.
 

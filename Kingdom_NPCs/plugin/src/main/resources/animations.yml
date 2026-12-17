@@ -1,0 +1,24 @@
+# Custom animations: named sequences that can be used like the built-in ones
+# (/knpc anim <npc> <name>, or 'animate <name>' in a sequence).
+#
+# Built-in animations: wave, point, punch, sword, bow, crossbow, eat, drink, block,
+# nod, shake, lookaround, jump, sneak, sit, lie, hurt.
+# A built-in name cannot be overridden here.
+
+animations:
+  cheer: |
+    animate wave async
+    animate jump
+    animate jump
+
+  bow_down: |
+    pose crouching
+    look ~0 ~-1 ~1
+    wait 1s
+    pose standing
+    look reset
+
+  salute: |
+    equip hand none
+    animate point 15
+    animate nod

@@ -2,6 +2,10 @@
 
 > This repository also contains **KingdomNPCs**, a separate plugin for cinematic, recorded NPCs.
 > See [`Kingdom_NPCs/README.md`](Kingdom_NPCs/README.md).
+>
+> **KingdomItems** (custom items from the resource pack, MythicMobs bosses from a menu, and war horns
+> heard across the whole server) lives in [`Kingdom_Items/`](Kingdom_Items/README.md), and a tool to merge
+> several server resource packs into one is in [`tools/pack-merger/`](tools/pack-merger/README.md).
 
 A Paper plugin for player disguises: change a player's skin, username, display name, nametag and
 tab-list name **without relogging**, with reusable presets and a skin library organised into groups.

@@ -1,0 +1,35 @@
+# KingdomItems configuration. After editing: /kitems reload
+
+items:
+  # Put the item's name from items.yml on given items. false = keep the vanilla name.
+  set-name: true
+
+# Menu names of the item categories (MiniMessage). Categories come from the model path in the
+# resource pack: custom/weapon/excalibur -> "weapon". Unknown categories get their id as name.
+categories:
+  weapon: "<red>Wapens"
+  armor: "<aqua>Armor"
+  bows: "<green>Bogen"
+  shield: "<blue>Schilden"
+  stick: "<light_purple>Staven"
+  tools: "<yellow>Gereedschap"
+  fish: "<dark_aqua>Vissen"
+  food: "<gold>Eten"
+  drinks: "<gold>Drinken"
+  golden_apple: "<gold>Gouden appels"
+  backpack: "<dark_green>Rugzakken"
+  banner: "<white>Banieren"
+  misc: "<gray>Overig"
+  item: "<dark_gray>Catapult-munitie"
+
+bosses:
+  # Only mob types whose id matches one of these patterns are shown (empty = all mobs).
+  # Example: ["(?i)boss", "^littleroom_"]
+  include: []
+  # Mob types whose id matches one of these patterns are never shown or spawned.
+  exclude: []
+  # How far away (blocks) the block you look at may be to spawn a boss on it.
+  spawn-range: 40
+  # Menu icon per mob id (default: the spawn egg of its entity type).
+  icons: {}
+  #   Yukio: blue_ice

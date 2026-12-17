@@ -1,0 +1,111 @@
+# War horns: goat horns that play a sound from the resource pack for every player, at full
+# volume wherever they are. Right-click the horn to blow it. After editing: /kitems reload
+
+settings:
+  # server = everyone online hears it; world = only players in the same world.
+  scope: server
+  # How the message is shown: chat, actionbar, title or none.
+  broadcast: title
+  # Sound category (players' volume slider): master, music, record, weather, block, hostile,
+  # neutral, player, ambient, voice.
+  sound-category: master
+
+# Per horn:
+#   name / lore:        item name and lore (MiniMessage)
+#   sound:              sound event from the resource pack (assets/<ns>/sounds.json)
+#   volume / pitch:     1.0 = normal
+#   cooldown:           seconds before the same player can blow this horn again
+#   broadcast:          message for everyone who hears it; <player> = who blew it, <horn> = name
+#   item-model:         optional item model for a custom look (for example nlg:warhorn)
+#   custom-model-data:  optional custom model data number for a custom look
+horns:
+  kazaar:
+    name: "<dark_red>Oorlogshoorn van Kazaar"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.warhornkazaar
+    cooldown: 60
+    broadcast: "<dark_red>⚔ <player> blaast de <horn><dark_red>!"
+  ashari:
+    name: "<gold>Oorlogshoorn van Ashari"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.ashari
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  cali:
+    name: "<gold>Oorlogshoorn van Cali"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.cali
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  eo:
+    name: "<gold>Oorlogshoorn van Eo"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.eo
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  freljon:
+    name: "<gold>Oorlogshoorn van Freljon"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.freljon
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  isla:
+    name: "<gold>Oorlogshoorn van Isla"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.isla
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  jenava:
+    name: "<gold>Oorlogshoorn van Jenava"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.jenava
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  kanta:
+    name: "<gold>Oorlogshoorn van Kanta"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.kanta
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  rilon:
+    name: "<gold>Oorlogshoorn van Rilon"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.rilon
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  tharios:
+    name: "<gold>Oorlogshoorn van Tharios"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.tharios
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  velmora:
+    name: "<gold>Oorlogshoorn van Velmora"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.velmora
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  zaqra:
+    name: "<gold>Oorlogshoorn van Zaqra"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.zaqra
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  zera:
+    name: "<gold>Oorlogshoorn van Zera"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.zera
+    cooldown: 60
+    broadcast: "<gold>⚔ <player> blaast de <horn><gold>!"
+  beastawaken:
+    name: "<dark_purple>Hoorn van het Ontwaakte Beest"
+    lore: ["<gray>Rechtsklik om te blazen"]
+    sound: magicwands:horn.beastawaken
+    cooldown: 120
+    broadcast: "<dark_purple>☠ <player> wekt het beest!"
+  kerkklokken:
+    name: "<yellow>Kerkklokken"
+    lore: ["<gray>Rechtsklik om de klokken te luiden"]
+    sound: magicwands:horn.kerkklokken
+    cooldown: 60
+    broadcast: "<yellow>♪ De kerkklokken luiden!"

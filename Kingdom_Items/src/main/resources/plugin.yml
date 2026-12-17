@@ -1,0 +1,33 @@
+name: KingdomItems
+version: '${version}'
+main: dev.canopii.kingdomitems.KingdomItemsPlugin
+api-version: '1.21.4'
+description: Custom items from the resource pack, MythicMobs bosses from a menu, and war horns.
+authors: [CanopiiDev]
+softdepend: [MythicMobs]
+
+permissions:
+  kingdomitems.items:
+    description: Open the item menu and give custom items (/kitems)
+    default: op
+  kingdomitems.bosses:
+    description: Spawn MythicMobs bosses and mobs (/kboss)
+    default: op
+  kingdomitems.warhorn.give:
+    description: Give war horns (/warhorn give)
+    default: op
+  kingdomitems.warhorn.blow:
+    description: Blow a war horn without the item (/warhorn blow)
+    default: op
+  kingdomitems.warhorn.use:
+    description: Blow a war horn by right-clicking it
+    default: true
+  kingdomitems.admin:
+    description: Import packs and reload the configuration; includes all other permissions
+    default: op
+    children:
+      kingdomitems.items: true
+      kingdomitems.bosses: true
+      kingdomitems.warhorn.give: true
+      kingdomitems.warhorn.blow: true
+      kingdomitems.warhorn.use: true

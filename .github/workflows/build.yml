@@ -85,3 +85,38 @@ jobs:
         with:
           name: kingdom-npcs-test-reports
           path: Kingdom_NPCs/core/build/reports/tests/
+
+  kingdom-items:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Kingdom_Items
+    steps:
+      - uses: actions/checkout@v4
+
+      # Java 21 builds the plugin; Java 25 checks that it also compiles against the 26.2 API.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: ./gradlew build --no-daemon -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64,JAVA_HOME_25_X64
+
+      - name: Upload plugin jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: KingdomItems
+          path: Kingdom_Items/build/libs/KingdomItems-*.jar
+          if-no-files-found: error
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kingdom-items-test-reports
+          path: Kingdom_Items/build/reports/tests/

@@ -5,15 +5,29 @@ plugins {
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-    // The 26.2 adapter is compiled for Java 25. It is only loaded on 26.2 servers (which require
-    // Java 25), so the universal jar may contain it even though the rest targets Java 21.
+    // The 26.2 adapters are compiled for Java 25. They are only loaded on 26.2 servers (which require
+    // Java 25), so the universal jar may contain them even though the rest targets Java 21.
     disableAutoTargetJvm()
 }
 
+val paperApi1214 = "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT"
+
 dependencies {
-    implementation(project(":common"))
-    implementation(project(":nms:v1_21_4")) { isTransitive = false }
-    implementation(project(":nms:v26_2")) { isTransitive = false }
+    compileOnly(paperApi1214)
+    implementation(project(":api"))
+    implementation(project(":disguises:common"))
+    implementation(project(":disguises:nms:v1_21_4")) { isTransitive = false }
+    implementation(project(":disguises:nms:v26_2")) { isTransitive = false }
+    implementation(project(":npcs:core"))
+    implementation(project(":npcs:nms:v1_21_4")) { isTransitive = false }
+    implementation(project(":npcs:nms:v26_2")) { isTransitive = false }
+    implementation(project(":items"))
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.release.set(21)
+    options.compilerArgs.addAll(listOf("-Xlint:deprecation", "-Xlint:unchecked"))
 }
 
 tasks.processResources {
@@ -30,7 +44,7 @@ tasks.jar {
 }
 
 tasks.shadowJar {
-    archiveBaseName.set("KDisguises")
+    archiveBaseName.set("KingdomOpnameUtilities")
     archiveClassifier.set("")
     archiveVersion.set(project.version.toString())
     manifest {

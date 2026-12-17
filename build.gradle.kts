@@ -5,8 +5,15 @@ plugins {
 }
 
 allprojects {
-    group = providers.gradleProperty("group").get()
     version = providers.gradleProperty("version").get()
+    // Each part keeps its own group so that projects with the same name (the nms:v1_21_4 adapters
+    // of disguises and npcs) are never confused with each other in dependency resolution.
+    group = when {
+        path.startsWith(":disguises") -> "dev.canopii.kdisguises"
+        path.startsWith(":npcs") -> "dev.canopii.kingdomnpcs"
+        path.startsWith(":items") -> "dev.canopii.kingdomitems"
+        else -> providers.gradleProperty("group").get()
+    }
 
     repositories {
         maven("https://repo.papermc.io/repository/maven-public/") {

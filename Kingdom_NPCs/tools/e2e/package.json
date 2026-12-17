@@ -1,9 +1,0 @@
-{
-  "name": "kingdomnpcs-e2e",
-  "private": true,
-  "description": "End-to-end tests for KingdomNPCs against a real Paper server, using mineflayer bots.",
-  "dependencies": {
-    "mineflayer": "4.39.1",
-    "vec3": "^0.1.10"
-  }
-}

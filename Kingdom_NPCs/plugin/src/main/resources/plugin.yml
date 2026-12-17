@@ -1,0 +1,41 @@
+name: KingdomNPCs
+version: '${version}'
+main: dev.canopii.kingdomnpcs.KingdomNPCsPlugin
+api-version: '1.21.4'
+description: Cinematic player NPCs with motion capture, playback, an editor, scenes and sequences.
+authors: [CanopiiDev]
+softdepend: [KDisguises]
+
+permissions:
+  kingdomnpcs.admin:
+    description: Everything in KingdomNPCs, including /knpc reload.
+    default: op
+    children:
+      kingdomnpcs.npc: true
+      kingdomnpcs.record: true
+      kingdomnpcs.recordings: true
+      kingdomnpcs.play: true
+      kingdomnpcs.edit: true
+      kingdomnpcs.scene: true
+      kingdomnpcs.sequence: true
+  kingdomnpcs.npc:
+    description: Create, remove and configure NPCs (skin, equipment, pose, click action).
+    default: op
+  kingdomnpcs.record:
+    description: Record yourself and preview recordings.
+    default: op
+  kingdomnpcs.recordings:
+    description: Delete, rename and duplicate recordings.
+    default: op
+  kingdomnpcs.play:
+    description: Play recordings on NPCs, move and animate NPCs.
+    default: op
+  kingdomnpcs.edit:
+    description: Edit recordings (trim, cut, speed, split, merge, ...).
+    default: op
+  kingdomnpcs.scene:
+    description: Create and run multi-NPC scenes.
+    default: op
+  kingdomnpcs.sequence:
+    description: Run sequences, set click actions and flags.
+    default: op

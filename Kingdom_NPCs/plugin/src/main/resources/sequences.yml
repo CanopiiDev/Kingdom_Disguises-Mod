@@ -1,0 +1,65 @@
+# Sequences: small scripts that drive one or more NPCs.
+# Run one with /knpc seq run <npc> <name>, or attach it to clicks with /knpc click <npc> <name>.
+#
+# Statements are one per line (or separated by ;). Blocks use { }. # starts a comment.
+# Times: 40 (ticks), 40t, 2s, 1.5s, 1m, 500ms.
+#
+# Commands:
+#   play <recording> [speed x] [from t] [to t] [world real|visual|none] [loop] [return] [drops]
+#                    [offset dx dy dz] [async]
+#   wait <time>
+#   animate <name> [time] [async]       built-in or from animations.yml
+#   move <x y z | ~dx ~dy ~dz | @player | @<npc> | home> [walk|run|sneak] [face <yaw>] [async]
+#   look <x y z | @player | @<npc> | reset>      face <yaw> [pitch]
+#   tp <x y z> [yaw pitch] [world]
+#   equip <hand|offhand|head|chest|legs|feet> <item [count] | none | hand>
+#   pose <standing|crouching|sleeping|swimming|sitting>      swing [offhand]
+#   say <text>                          MiniMessage, heard within sequences.say-range
+#   command <console command>           placeholders {npc} {player} {x} {y} {z} {world}
+#   set <flag> / unset <flag>           global flags (memory only, reset on restart)
+#   await <npc>                         wait until that NPC's sequence has finished
+#   scene <name>                        start a scene
+#   sequence <name>                     run another sequence inline
+#   reset                               back to the home position and pose
+#   stop                                end this sequence
+#
+# Control flow:
+#   repeat <n|forever> { ... }
+#   if <condition> { ... } else if <condition> { ... } else { ... }
+#   npc <name> { ... }                  runs the block on another NPC, in parallel
+# Conditions: flag <f>, near <blocks>, chance <percent>, day, night, busy <npc>, idle <npc>,
+#             player (a player triggered this), combined with not / and / or.
+
+sequences:
+  greet: |
+    look @player
+    animate wave
+    say "Welcome to the kingdom, traveller!"
+    wait 1s
+    look reset
+
+  guard_patrol: |
+    repeat forever {
+      move ~6 ~ ~0 walk
+      animate lookaround
+      move ~-6 ~ ~0 walk
+      animate lookaround
+      if chance 20 { say "All quiet." }
+    }
+
+  blacksmith: |
+    equip hand iron_pickaxe
+    repeat 5 {
+      swing
+      wait 12
+    }
+    equip hand none
+    animate nod
+
+  # Two NPCs talking: 'npc' runs a block on another NPC while this one continues.
+  conversation: |
+    look @bob
+    npc bob { look @alice; wait 10; say "Did you hear the news?"; animate nod }
+    await bob
+    say "No, what happened?"
+    animate shake

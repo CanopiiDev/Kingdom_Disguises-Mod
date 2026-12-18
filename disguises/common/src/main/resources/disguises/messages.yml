@@ -14,6 +14,7 @@ help:
   - "<yellow>/kdis skin <player> <source> [classic|slim]</yellow> <gray>- change a skin"
   - "<yellow>/kdis name <player> <name></yellow> <gray>- change the visible username"
   - "<yellow>/kdis nametag|tabname|displayname <player> <text></yellow> <gray>- change texts (use <white>--reset</white> to clear)"
+  - "<yellow>/kdis mob <player> <mob></yellow> <gray>- look like a ModelEngine model or MythicMobs boss (<white>--reset</white> to stop)"
   - "<yellow>/kdis preset create|apply|edit|delete|info|list</yellow> <gray>- manage presets"
   - "<yellow>/kdis skins</yellow> <gray>- open the skin library"
   - "<yellow>/kdis skin add <name> <source></yellow> <gray>- save a skin · <yellow>/kdis skin remove|info|list</yellow>"
@@ -49,6 +50,15 @@ disguise:
   text-set-other: "<green>Set <white><player></white>'s <field> to <reset><value>"
   text-reset-self: "<green>Your <field> was reset."
   text-reset-other: "<green>Reset <white><player></white>'s <field>."
+  mob-set-self: "<green>You now look like <white><mob></white> to other players."
+  mob-set-other: "<green><white><player></white> now looks like <white><mob></white>."
+  mob-reset-self: "<green>You no longer look like a mob."
+  mob-reset-other: "<green><white><player></white> no longer looks like a mob."
+
+mob:
+  no-modelengine: "<red>Mob disguises need the ModelEngine plugin, which is not installed."
+  unknown: "<red>There is no ModelEngine model or MythicMobs mob with a model named <white><mob></white>."
+  model-missing: "<red><white><mob></white> uses model <white><model></white>, but ModelEngine has not loaded that model."
 
 skin:
   resolving: "<gray>Loading skin from <white><source></white>..."
@@ -127,7 +137,7 @@ preset:
   edit-missing-value: "<red>Give a value for <field> (or --reset to clear it)."
   edit-boolean: "<red>Use true or false."
   edit-meta-key: "<red>'<white><key></white>' is not a valid metadata key."
-  edit-unknown-field: "<red>Unknown field <white><field></white>. Fields: skin, clearskin, username, displayname, nametag, tabname, shared, meta, rename."
+  edit-unknown-field: "<red>Unknown field <white><field></white>. Fields: skin, clearskin, username, displayname, nametag, tabname, mob, shared, meta, rename."
   list-empty: "<gray>No presets available. Create one with <white>/kdis preset create <name></white>."
   list-header: "<gray>Presets (<count>) - click to apply:"
   list-entry: "<dark_gray> - <white><preset></white> <gray>as <username> · <shared> · by <owner>"
@@ -139,12 +149,13 @@ preset:
     - "<gray>Display name: <white><displayname>"
     - "<gray>Nametag: <white><nametag>"
     - "<gray>Tab name: <white><tabname>"
+    - "<gray>Mob: <white><mob>"
     - "<gray>Metadata: <white><metadata>"
 
 list:
   empty: "<gray>Nobody is disguised."
   header: "<gray>Active disguises (<count>):"
-  entry: "<dark_gray> - <white><player></white> <gray>→ <white><name></white> <gray>· skin <white><skin></white> <gray>· preset <white><preset>"
+  entry: "<dark_gray> - <white><player></white> <gray>→ <white><name></white> <gray>· skin <white><skin></white> <gray>· preset <white><preset> <gray>· mob <white><mob>"
 
 prompt:
   group-name: "<yellow>Type a name for the new group in chat."

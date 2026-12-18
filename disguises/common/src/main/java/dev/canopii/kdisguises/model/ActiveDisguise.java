@@ -14,6 +14,7 @@ import java.util.UUID;
  * @param displayName MiniMessage display-name format
  * @param nametag     MiniMessage nametag format
  * @param tabName     MiniMessage tab-list format
+ * @param mob         ModelEngine model shown instead of the player, if any
  * @param presetId    preset this disguise was created from, if any
  */
 public record ActiveDisguise(
@@ -24,6 +25,7 @@ public record ActiveDisguise(
         String displayName,
         String nametag,
         String tabName,
+        String mob,
         String presetId,
         long appliedAt
 ) {
@@ -33,11 +35,12 @@ public record ActiveDisguise(
     }
 
     public static ActiveDisguise empty(UUID target) {
-        return new ActiveDisguise(target, null, null, null, null, null, null, null, System.currentTimeMillis());
+        return new ActiveDisguise(target, null, null, null, null, null, null, null, null, System.currentTimeMillis());
     }
 
     public boolean isEmpty() {
-        return username == null && texture == null && displayName == null && nametag == null && tabName == null;
+        return username == null && texture == null && displayName == null && nametag == null && tabName == null
+                && mob == null;
     }
 
     /** True if other clients need to receive a modified player profile. */
@@ -46,24 +49,28 @@ public record ActiveDisguise(
     }
 
     public ActiveDisguise withUsername(String value) {
-        return new ActiveDisguise(target, value, texture, skinLabel, displayName, nametag, tabName, null, now());
+        return new ActiveDisguise(target, value, texture, skinLabel, displayName, nametag, tabName, mob, null, now());
     }
 
     public ActiveDisguise withTexture(SkinTexture value, String label) {
         return new ActiveDisguise(target, username, value, value == null ? null : label, displayName, nametag,
-                tabName, null, now());
+                tabName, mob, null, now());
     }
 
     public ActiveDisguise withDisplayName(String value) {
-        return new ActiveDisguise(target, username, texture, skinLabel, value, nametag, tabName, null, now());
+        return new ActiveDisguise(target, username, texture, skinLabel, value, nametag, tabName, mob, null, now());
     }
 
     public ActiveDisguise withNametag(String value) {
-        return new ActiveDisguise(target, username, texture, skinLabel, displayName, value, tabName, null, now());
+        return new ActiveDisguise(target, username, texture, skinLabel, displayName, value, tabName, mob, null, now());
     }
 
     public ActiveDisguise withTabName(String value) {
-        return new ActiveDisguise(target, username, texture, skinLabel, displayName, nametag, value, null, now());
+        return new ActiveDisguise(target, username, texture, skinLabel, displayName, nametag, value, mob, null, now());
+    }
+
+    public ActiveDisguise withMob(String value) {
+        return new ActiveDisguise(target, username, texture, skinLabel, displayName, nametag, tabName, value, null, now());
     }
 
     private static long now() {

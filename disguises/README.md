@@ -41,12 +41,13 @@ The root command is `/kdis` (aliases `/kdisguise`, `/kdisguises`). Every command
 | `/kdis nametag <player> <text>` | Change the nametag above the head (`--reset` to clear) |
 | `/kdis tabname <player> <text>` | Change the tab-list name (`--reset` to clear) |
 | `/kdis displayname <player> <text>` | Change the chat display name (`--reset` to clear) |
+| `/kdis mob <player> <mob>` | Show a ModelEngine model or a MythicMobs boss instead of the player (`--reset` to clear); needs ModelEngine, see [Mob disguises](#mob-disguises) |
 | `/kdis list` | List disguised players with their real names |
 | `/kdis preset list` | List the presets you can use (click to apply) |
 | `/kdis preset create <name>` | Create a preset from your current disguise (or an empty one) |
 | `/kdis preset apply <name>` | Apply a preset to yourself |
 | `/kdis preset info <name>` | Show a preset |
-| `/kdis preset edit <name> <field> <value>` | Edit a preset: `skin`, `clearskin`, `username`, `displayname`, `nametag`, `tabname`, `shared`, `meta <key> [value]`, `rename` |
+| `/kdis preset edit <name> <field> <value>` | Edit a preset: `skin`, `clearskin`, `username`, `displayname`, `nametag`, `tabname`, `mob`, `shared`, `meta <key> [value]`, `rename` |
 | `/kdis preset delete <name>` | Delete a preset |
 | `/kdis skins` | Open the skin library GUI |
 | `/kdis skin add <name> <source> [classic\|slim]` | Save a skin to the library |
@@ -96,6 +97,32 @@ other tags). `<name>` is replaced with the visible name, for example:
 For nametags the text before `<name>` becomes the team prefix, the text after it the suffix, and the
 colour that is active at `<name>` colours the name (Minecraft always draws the profile name itself).
 
+## Mob disguises
+
+`/kdis mob <player> <mob>` shows a 3D model in place of the player. It needs the
+ModelEngine
+plugin (R4); MythicMobs is optional. `<mob>` can be:
+
+- a ModelEngine model id (as in `/meg`), for example `littleroom_wendigo`, or
+- the name of a MythicMobs mob whose skills contain a `model{mid=...}` mechanic: its model is used.
+
+Tab completion lists the loaded models and those MythicMobs mobs. `--reset` takes the model off again,
+and presets can store one with `/kdis preset edit <name> mob <mob>`. Mob disguises are saved and
+come back when the player joins again (and after a restart, once ModelEngine has loaded its models).
+
+Things to know:
+
+- Only the look changes. The player keeps their own hitbox, health and abilities; the boss's
+  MythicMobs skills are not copied.
+- The player does not see the model on themselves (first person and F5 show the normal player); everyone else sees it.
+- The player's nametag is hidden while the model is shown, as ModelEngine hides the base entity.
+- Big models can poke through walls and ceilings.
+- Without ModelEngine the command explains that it is missing; stored mob disguises stay saved and
+  the console logs a warning.
+- An existing `messages.yml` is updated on startup: messages you never edited (such as the
+  `/kdis help` list) get the new `/kdis mob` lines, new messages come from the defaults, and messages
+  you changed yourself stay as they are, so add the mob lines to those by hand if you want them.
+
 ## Skin library GUI
 
 `/kdis skins` opens a chest menu with **All skins**, **Ungrouped skins** and one entry per group.
@@ -116,6 +143,7 @@ All permissions default to op. Give ordinary players `kdisguise.player` for self
 | `kdisguise.undisguise` | Remove your own disguise |
 | `kdisguise.skin` | Change skins from player names and saved skins; add skins to the library |
 | `kdisguise.skin.upload` | Use `url:` and `file:` sources |
+| `kdisguise.mob` | Use `/kdis mob` and the preset field `mob` |
 | `kdisguise.preset.create` / `.edit` / `.delete` | Manage your own presets |
 | `kdisguise.groups` | Create, rename and delete groups and organise your skins |
 | `kdisguise.reload` | `/kdis reload` |

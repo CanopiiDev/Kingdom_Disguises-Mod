@@ -20,6 +20,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DataStoreTest {
@@ -44,9 +45,10 @@ class DataStoreTest {
         store.putSkin(new SavedSkin("knight", "Knight", owner, texture(), "url:https://x", 1L));
         store.putGroup(new SkinGroup("medieval", "Medieval", owner, List.of("knight"), 2L));
         store.putPreset(DisguisePreset.empty("guard", "Guard", owner).toBuilder()
-                .skinRef("knight").username("Guard_01").nametag("<red><name>").metadata("team", "red").build());
+                .skinRef("knight").username("Guard_01").nametag("<red><name>").mob("wendigo")
+                .metadata("team", "red").build());
         store.putDisguise(new ActiveDisguise(target, "Guard_01", texture(), "saved:knight", null, null, "<gold><name>",
-                "guard", 3L));
+                "cerberus", "guard", 3L));
         store.shutdown();
 
         DataStore reloaded = store(dir);
@@ -57,10 +59,34 @@ class DataStoreTest {
         assertEquals("knight", preset.skinRef());
         assertEquals("Guard_01", preset.username());
         assertEquals(Map.of("team", "red"), preset.metadata());
+        assertEquals("wendigo", preset.mob());
         ActiveDisguise disguise = reloaded.storedDisguise(target).orElseThrow();
         assertEquals("Guard_01", disguise.username());
         assertEquals("<gold><name>", disguise.tabName());
+        assertEquals("cerberus", disguise.mob());
         reloaded.shutdown();
+    }
+
+    @Test
+    void readsFilesWrittenBeforeMobDisguisesExisted(@TempDir Path dir) throws Exception {
+        UUID target = UUID.randomUUID();
+        Files.writeString(dir.resolve("presets.json"), """
+                [{"id": "guard", "name": "Guard", "username": "Guard_01", "shared": true,
+                  "metadata": {}, "createdAt": 1, "updatedAt": 2}]
+                """);
+        Files.writeString(dir.resolve("disguises.json"), """
+                [{"target": "%s", "username": "Guard_01", "appliedAt": 3}]
+                """.formatted(target));
+        DataStore store = store(dir);
+        DisguisePreset preset = store.preset("guard").orElseThrow();
+        assertEquals("Guard_01", preset.username());
+        assertNull(preset.mob());
+        assertTrue(preset.isApplicable());
+        ActiveDisguise disguise = store.storedDisguise(target).orElseThrow();
+        assertNull(disguise.mob());
+        assertFalse(disguise.isEmpty());
+        assertFalse(ActiveDisguise.empty(target).withMob("wendigo").isEmpty());
+        store.shutdown();
     }
 
     @Test

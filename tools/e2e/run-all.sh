@@ -25,6 +25,9 @@ stop
 rm -rf "$D"/world/playerdata/* "$D"/world/players/data/* "$M/disguises/data"
 restart; run disguises_e2e.js "$D" "$P" "$V" main
 restart; run disguises_e2e.js "$D" "$P" "$V" restart
+restart; run mob_e2e.js "$D" "$P" "$V" main
+stop; node mob_e2e.js "$D" "$P" "$V" prepare >/dev/null
+restart; run mob_e2e.js "$D" "$P" "$V" restart
 stop
 rm -rf "$M"/npcs/npcs.json* "$M/npcs/recordings" "$M"/npcs/scenes.yml* "$M/npcs/pending-blocks.json"
 restart; run npc_e2e.js "$D" "$P" "$V" main

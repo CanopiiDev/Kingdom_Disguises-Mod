@@ -6,6 +6,7 @@ import dev.canopii.kdisguises.config.Messages;
 import dev.canopii.kdisguises.model.ActiveDisguise;
 import dev.canopii.kdisguises.model.DisguisePreset;
 import dev.canopii.kdisguises.model.SavedSkin;
+import dev.canopii.kdisguises.mob.MobResolver;
 import dev.canopii.kdisguises.model.SkinModel;
 import dev.canopii.kdisguises.skin.SkinException;
 import dev.canopii.kdisguises.skin.SkinService;
@@ -20,6 +21,7 @@ import org.bukkit.entity.Player;
 
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -196,6 +198,39 @@ public final class DisguiseActions {
         warnIfApiOnly(sender, updated);
         feedback(sender, target, "disguise.skin-set", Messages.text("skin", skin.name()),
                 Messages.text("model", skin.texture().model().displayName()));
+    }
+
+    public void setMob(CommandSender sender, Player target, String input) {
+        require(sender, Perms.MOB);
+        requireTarget(sender, target, Perms.MOB);
+        if (input.trim().equalsIgnoreCase(RESET)) {
+            plugin.disguises().apply(target, current(target).withMob(null));
+            feedback(sender, target, "disguise.mob-reset");
+            return;
+        }
+        MobResolver.Resolved resolved = resolveMob(input);
+        plugin.disguises().apply(target, current(target).withMob(resolved.modelId()));
+        feedback(sender, target, "disguise.mob-set", Messages.text("mob", describe(resolved)));
+    }
+
+    /** Resolves a model id or MythicMobs mob name to a loaded ModelEngine model. */
+    public MobResolver.Resolved resolveMob(String input) {
+        MobResolver mobs = plugin.mobs();
+        if (!mobs.models().available()) {
+            throw new UserException("mob.no-modelengine");
+        }
+        MobResolver.Resolved resolved = mobs.resolve(input)
+                .orElseThrow(() -> new UserException("mob.unknown", "mob", input.trim()));
+        if (!mobs.models().exists(resolved.modelId())) {
+            throw new UserException("mob.model-missing", Map.of("mob", input.trim(),
+                    "model", resolved.modelId()));
+        }
+        return resolved;
+    }
+
+    public static String describe(MobResolver.Resolved resolved) {
+        return resolved.mythicMob() == null ? resolved.modelId()
+                : resolved.mythicMob() + " (" + resolved.modelId() + ")";
     }
 
     // ---------------------------------------------------------------- skin resolution

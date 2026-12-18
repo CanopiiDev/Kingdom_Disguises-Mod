@@ -39,6 +39,14 @@ const soundName = p => JSON.stringify(p);
   check(await cond('if items entity Alice container.* minecraft:diamond_sword[minecraft:custom_model_data={floats:[1.0f]}]'), '/kitems give excalibur -> diamond_sword with custom_model_data 1');
   alice.chat('/kitems give bone_helmet Alice 3 2'); await sleep(1200);
   check(await cond('if items entity Alice container.* minecraft:iron_helmet[minecraft:custom_model_data={floats:[23.0f]}]'), 'second variant (iron_helmet:23) with player and amount');
+  // The test servers keep an items.yml from before pack v3: on startup it gets the new v3 items and
+  // the items v3 renumbered, and loses the one v3 dropped.
+  alice.chat('/kitems give nemesis_sword'); await sleep(1200);
+  check(await cond('if items entity Alice container.* minecraft:diamond_sword[minecraft:custom_model_data={floats:[70.0f]}]'), 'new v3 item nemesis_sword (diamond_sword:70) was added to the existing items.yml');
+  alice.chat('/kitems give zera_leggings'); await sleep(1200);
+  check(await cond('if items entity Alice container.* minecraft:diamond_leggings[minecraft:custom_model_data={floats:[28.0f]}]'), 'zera_leggings was updated to its v3 number (diamond_leggings:28)');
+  alice.chat('/kitems give meat'); await sleep(1200);
+  check(!(await cond('if items entity Alice container.* minecraft:cooked_beef[minecraft:custom_model_data={floats:[9.0f]}]', 2000)), 'meat (no longer in v3) was removed');
   let sw = null; const onSearch = w => { sw = w; }; alice.once('windowOpen', onSearch);
   alice.chat('/kitems search ashari');
   check(await waitFor(() => sw) && /Zoeken: ashari/.test(JSON.stringify(sw.title)) && sw.slots.slice(0, 45).filter(Boolean).length === 4, '/kitems search ashari opens a menu with the 4 Ashari armor pieces');

@@ -2,6 +2,7 @@ package dev.canopii.kingdomitems.tools;
 
 import dev.canopii.kingdomitems.items.CustomItem;
 import dev.canopii.kingdomitems.items.ItemCatalog;
+import dev.canopii.kingdomitems.items.ItemHistory;
 import dev.canopii.kingdomitems.items.PackScanner;
 
 import java.io.File;
@@ -12,10 +13,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
+import org.bukkit.configuration.file.YamlConfiguration;
+
 /**
  * Rebuilds the default items.yml from one or more resource packs (lowest first), the same way
  * {@code /kitems import} does on a server. Names, categories and hidden flags already in the
- * output file are kept.
+ * output file are kept. It also records the previous output in {@code items-history.yml} next to
+ * it, so servers that still have an older copy get the changes on their next start.
  *
  * <pre>./gradlew generateItems -Ppacks="/path/low.zip,/path/high.zip"</pre>
  */
@@ -35,13 +39,22 @@ public final class GenerateItems {
             packs.add(Path.of(args[i]));
         }
         Map<String, CustomItem> existing = new HashMap<>();
+        ItemCatalog before = ItemCatalog.of(List.of());
         if (out.isFile()) {
-            existing.putAll(ItemCatalog.load(out, Logger.getLogger("GenerateItems")).byModel());
+            before = ItemCatalog.load(out, Logger.getLogger("GenerateItems"));
+            existing.putAll(before.byModel());
         }
         PackScanner.Result result = PackScanner.scan(packs);
         result.warnings().forEach(w -> System.err.println("warning: " + w));
         List<CustomItem> items = PackScanner.toItems(result.entries(), existing);
-        ItemCatalog.of(items).save(out);
+        ItemCatalog after = ItemCatalog.of(items);
+        after.save(out);
         System.out.println(items.size() + " items from " + result.entries().size() + " entries -> " + out);
+
+        File historyFile = new File(out.getParentFile(), "items-history.yml");
+        ItemHistory history = historyFile.isFile()
+                ? ItemHistory.load(YamlConfiguration.loadConfiguration(historyFile)) : ItemHistory.EMPTY;
+        history.then(before, after).save(historyFile);
+        System.out.println("history -> " + historyFile);
     }
 }

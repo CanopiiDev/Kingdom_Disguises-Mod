@@ -21,6 +21,7 @@ import java.util.UUID;
  * @param displayName MiniMessage display-name format, or null for the configured default
  * @param nametag     MiniMessage nametag format, or null for the configured default
  * @param tabName     MiniMessage tab-list format, or null for the configured default
+ * @param mob         ModelEngine model (or MythicMobs mob with a model) to show instead of the player
  * @param shared      whether players other than the owner may apply the preset
  * @param metadata    free-form key/value metadata
  */
@@ -34,6 +35,7 @@ public record DisguisePreset(
         String displayName,
         String nametag,
         String tabName,
+        String mob,
         boolean shared,
         Map<String, String> metadata,
         long createdAt,
@@ -48,7 +50,7 @@ public record DisguisePreset(
 
     public static DisguisePreset empty(String id, String name, UUID owner) {
         long now = System.currentTimeMillis();
-        return new DisguisePreset(id, name, owner, null, null, null, null, null, null, false, Map.of(), now, now);
+        return new DisguisePreset(id, name, owner, null, null, null, null, null, null, null, false, Map.of(), now, now);
     }
 
     public boolean ownedBy(UUID uuid) {
@@ -61,7 +63,8 @@ public record DisguisePreset(
 
     /** True if applying this preset would change anything at all. */
     public boolean isApplicable() {
-        return hasSkin() || username != null || displayName != null || nametag != null || tabName != null;
+        return hasSkin() || username != null || displayName != null || nametag != null || tabName != null
+                || mob != null;
     }
 
     public Builder toBuilder() {
@@ -79,6 +82,7 @@ public record DisguisePreset(
         private String displayName;
         private String nametag;
         private String tabName;
+        private String mob;
         private boolean shared;
         private final Map<String, String> metadata;
         private final long createdAt;
@@ -93,6 +97,7 @@ public record DisguisePreset(
             this.displayName = preset.displayName;
             this.nametag = preset.nametag;
             this.tabName = preset.tabName;
+            this.mob = preset.mob;
             this.shared = preset.shared;
             this.metadata = new LinkedHashMap<>(preset.metadata);
             this.createdAt = preset.createdAt;
@@ -142,6 +147,11 @@ public record DisguisePreset(
             return this;
         }
 
+        public Builder mob(String mob) {
+            this.mob = mob;
+            return this;
+        }
+
         public Builder shared(boolean shared) {
             this.shared = shared;
             return this;
@@ -158,7 +168,7 @@ public record DisguisePreset(
 
         public DisguisePreset build() {
             return new DisguisePreset(id, name, owner, skinRef, texture, username, displayName, nametag,
-                    tabName, shared, metadata, createdAt, System.currentTimeMillis());
+                    tabName, mob, shared, metadata, createdAt, System.currentTimeMillis());
         }
     }
 }

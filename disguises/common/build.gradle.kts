@@ -6,8 +6,21 @@ java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
 
+repositories {
+    // ModelEngine and MythicMobs APIs: optional at runtime, only used for /kdis mob.
+    maven("https://mvn.lumine.io/repository/maven-public/") {
+        name = "lumine"
+        content {
+            includeGroup("io.lumine")
+            includeGroup("com.ticxo.modelengine")
+        }
+    }
+}
+
 val paperApi1214 = "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT"
 val paperApi262 = "io.papermc.paper:paper-api:26.2.build.135-stable"
+val modelEngine = "com.ticxo.modelengine:ModelEngine:R4.0.9"
+val mythic = "io.lumine:Mythic-Dist:5.14.0"
 
 // Classpath used to prove the shared code also compiles against the 26.2 API.
 val paperApi262Classpath: Configuration by configurations.creating {
@@ -25,8 +38,12 @@ val paperApi262Classpath: Configuration by configurations.creating {
 dependencies {
     api(project(":api"))
     compileOnly(paperApi1214)
+    compileOnly(modelEngine) { isTransitive = false }
+    compileOnly(mythic) { isTransitive = false }
     paperApi262Classpath(paperApi262)
     paperApi262Classpath(project(":api"))
+    paperApi262Classpath(modelEngine) { isTransitive = false }
+    paperApi262Classpath(mythic) { isTransitive = false }
 
     testImplementation(paperApi1214)
     testImplementation(platform("org.junit:junit-bom:5.11.4"))

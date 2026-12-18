@@ -27,6 +27,7 @@ Getest op deze versies:
 
 Optioneel:
 - **MythicMobs** voor de bosses. Bosses met een eigen 3D-model hebben ook **ModelEngine** nodig.
+- **ModelEngine** ook voor `/kdis mob` (spelers vermommen als een model of boss).
 - Het server-resourcepack, voor de custom items en de geluiden van de hoorns. Meerdere packs samenvoegen kan met [`tools/pack-merger`](tools/pack-merger/README.md).
 
 ### Mappen

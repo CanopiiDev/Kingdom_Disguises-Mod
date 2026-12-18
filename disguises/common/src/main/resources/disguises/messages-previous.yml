@@ -1,0 +1,30 @@
+# Earlier default texts of messages that have changed since. When a server's messages.yml still
+# holds one of them word for word, it was never edited, so it is replaced by the current default.
+# Every key lists its former values (oldest first).
+help:
+- - <gradient:#8e2de2:#4a00e0><bold>KDisguises</bold></gradient> <dark_gray>- <gray>commands
+  - <yellow>/kdis disguise <player> <preset></yellow> <gray>- apply a preset
+  - <yellow>/kdis undisguise [player]</yellow> <gray>- remove a disguise
+  - <yellow>/kdis skin <player> <source> [classic|slim]</yellow> <gray>- change a skin
+  - <yellow>/kdis name <player> <name></yellow> <gray>- change the visible username
+  - <yellow>/kdis nametag|tabname|displayname <player> <text></yellow> <gray>- change texts (use <white>--reset</white> to clear)
+  - <yellow>/kdis preset create|apply|edit|delete|info|list</yellow> <gray>- manage presets
+  - <yellow>/kdis skins</yellow> <gray>- open the skin library
+  - <yellow>/kdis skin add <name> <source></yellow> <gray>- save a skin · <yellow>/kdis skin remove|info|list</yellow>
+  - <yellow>/kdis skin group create|delete|rename|add|remove|move|list</yellow> <gray>- organise skins
+  - <yellow>/kdis list</yellow> <gray>· <yellow>/kdis reload</yellow> <gray>· <yellow>/kdis version</yellow>
+  - '<dark_gray>Skin sources: <gray>player:<name></gray>, <gray>url:<https://...png></gray>, <gray>file:<name.png></gray>, <gray>saved:<skin></gray>'
+preset:
+  edit-unknown-field:
+  - '<red>Unknown field <white><field></white>. Fields: skin, clearskin, username, displayname, nametag, tabname, shared, meta, rename.'
+  info:
+  - - '<gradient:#8e2de2:#4a00e0>Preset</gradient> <white><preset></white> <gray>(by <owner>, shared: <shared>)'
+    - '<gray>Skin: <white><skin></white> <gray>(<model>)'
+    - '<gray>Username: <white><username>'
+    - '<gray>Display name: <white><displayname>'
+    - '<gray>Nametag: <white><nametag>'
+    - '<gray>Tab name: <white><tabname>'
+    - '<gray>Metadata: <white><metadata>'
+list:
+  entry:
+  - <dark_gray> - <white><player></white> <gray>→ <white><name></white> <gray>· skin <white><skin></white> <gray>· preset <white><preset>

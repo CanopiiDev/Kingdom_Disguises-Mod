@@ -7,7 +7,7 @@ authors: [Damerion]
 contributors: [NOG]
 website: https://github.com/CanopiiDev/Kingdom_Disguises-Mod
 load: POSTWORLD
-softdepend: [MythicMobs]
+softdepend: [MythicMobs, ModelEngine]
 
 # Commands are registered through Paper's Brigadier lifecycle API:
 #   /kou (info), /kdis (disguises), /knpc (NPCs), /kitems, /kboss, /warhorn (items).
@@ -40,6 +40,9 @@ permissions:
     default: op
   kdisguise.skin.upload:
     description: Use skin sources that require uploading an image (url:, file:).
+    default: op
+  kdisguise.mob:
+    description: Use /kdis mob to look like a ModelEngine model or MythicMobs boss (needs ModelEngine).
     default: op
   kdisguise.preset.create:
     description: Create disguise presets.
@@ -83,6 +86,7 @@ permissions:
       kdisguise.player: true
       kdisguise.disguise.others: true
       kdisguise.skin.upload: true
+      kdisguise.mob: true
       kdisguise.groups: true
       kdisguise.reload: true
       kdisguise.seereal: true

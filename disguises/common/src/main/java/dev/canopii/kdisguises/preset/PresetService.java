@@ -154,6 +154,7 @@ public final class PresetService {
         String label = preset.skinRef() != null ? "saved:" + preset.skinRef()
                 : preset.metadata().getOrDefault("skin-source", texture == null ? null : "preset:" + preset.name());
         return new ActiveDisguise(target, preset.username(), texture, texture == null ? null : label,
-                preset.displayName(), preset.nametag(), preset.tabName(), preset.id(), System.currentTimeMillis());
+                preset.displayName(), preset.nametag(), preset.tabName(), preset.mob(), preset.id(),
+                System.currentTimeMillis());
     }
 }

@@ -2,6 +2,7 @@ package dev.canopii.kdisguises.disguise;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
 import dev.canopii.kdisguises.config.PluginConfig;
+import dev.canopii.kdisguises.mob.MobModels;
 import dev.canopii.kdisguises.model.ActiveDisguise;
 import dev.canopii.kdisguises.model.SkinTexture;
 import dev.canopii.kdisguises.nms.ProfileOverride;
@@ -38,6 +39,7 @@ import java.util.logging.Level;
  *     <li>Display name (chat and plugins that use it): {@link Player#displayName(Component)}.</li>
  *     <li>Tab-list name: {@link Player#playerListName(Component)}.</li>
  *     <li>Nametag decoration: scoreboard teams ({@link NametagService}).</li>
+ *     <li>Mob: a ModelEngine model shown instead of the player ({@link MobModels}).</li>
  * </ul>
  */
 public final class DisguiseService {
@@ -54,13 +56,16 @@ public final class DisguiseService {
     private final VersionAdapter adapter;
     private final Supplier<SkinService> skins;
     private final Executor mainThread;
+    private final MobModels mobs;
 
     private final Map<UUID, ActiveDisguise> active = new HashMap<>();
+    /** Model currently shown for a player; can lag behind the disguise while a model is loading. */
+    private final Map<UUID, String> shownMobs = new HashMap<>();
     private final Map<UUID, Originals> originals = new HashMap<>();
 
     public DisguiseService(Plugin plugin, Supplier<PluginConfig> config, DataStore store, OverrideRegistry registry,
                            NametagService nametags, VersionAdapter adapter, Supplier<SkinService> skins,
-                           Executor mainThread) {
+                           Executor mainThread, MobModels mobs) {
         this.plugin = plugin;
         this.config = config;
         this.store = store;
@@ -69,10 +74,16 @@ public final class DisguiseService {
         this.adapter = adapter;
         this.skins = skins;
         this.mainThread = mainThread;
+        this.mobs = mobs;
     }
 
     public VersionAdapter adapter() {
         return adapter;
+    }
+
+    /** The model shown for a player right now, if any. */
+    public Optional<String> shownMob(UUID player) {
+        return Optional.ofNullable(shownMobs.get(player));
     }
 
     // ---------------------------------------------------------------- queries
@@ -177,6 +188,7 @@ public final class DisguiseService {
         registry.set(uuid, null);
         restoreTexts(target);
         nametags.remove(uuid);
+        syncMob(target, null);
         if (oldOverride != null) {
             refresh(target);
         }
@@ -184,6 +196,10 @@ public final class DisguiseService {
     }
 
     private void applyInternal(Player target, ActiveDisguise disguise, boolean refresh) {
+        applyInternal(target, disguise, refresh, true);
+    }
+
+    private void applyInternal(Player target, ActiveDisguise disguise, boolean refresh, boolean showMobNow) {
         UUID uuid = target.getUniqueId();
         PluginConfig cfg = config.get();
         originals.computeIfAbsent(uuid, k -> new Originals(target.displayName(), target.playerListName()));
@@ -221,6 +237,12 @@ public final class DisguiseService {
 
         if (refresh && !Objects.equals(oldOverride, newOverride)) {
             refresh(target);
+        }
+
+        if (showMobNow) {
+            syncMob(target, disguise.mob());
+        } else if (disguise.mob() != null) {
+            scheduleMob(uuid, disguise.mob(), MOB_JOIN_DELAY_TICKS, 0);
         }
 
         if (cfg.disguise().nameOnlySkin() == PluginConfig.NameOnlySkin.LOOKUP && disguise.username() != null
@@ -262,9 +284,89 @@ public final class DisguiseService {
                     }
                     ActiveDisguise updated = new ActiveDisguise(uuid, current.username(), resolved.texture(),
                             resolved.label(), current.displayName(), current.nametag(), current.tabName(),
-                            current.presetId(), current.appliedAt());
+                            current.mob(), current.presetId(), current.appliedAt());
                     apply(player, updated);
                 }, mainThread);
+    }
+
+    // ---------------------------------------------------------------- mob models
+
+    /** Ticks to wait after a join before showing a model, so the player is fully in the world. */
+    private static final long MOB_JOIN_DELAY_TICKS = 5L;
+    /** Ticks between tries while ModelEngine is still loading its models (after a restart). */
+    private static final long MOB_RETRY_TICKS = 100L;
+    private static final int MOB_MAX_RETRIES = 12;
+
+    /** Shows {@code wanted} for the player (null: no model), replacing whatever model was shown. */
+    private void syncMob(Player target, String wanted) {
+        UUID uuid = target.getUniqueId();
+        String shown = shownMobs.get(uuid);
+        if (Objects.equals(shown, wanted)) {
+            return;
+        }
+        if (shown != null) {
+            shownMobs.remove(uuid);
+            hideMob(target, shown);
+        }
+        if (wanted == null) {
+            return;
+        }
+        if (!mobs.available()) {
+            plugin.getLogger().warning(target.getName() + " is disguised as mob '" + wanted
+                    + "' but ModelEngine is not installed, so the model can't be shown.");
+            return;
+        }
+        if (showMob(target, wanted)) {
+            shownMobs.put(uuid, wanted);
+        } else {
+            scheduleMob(uuid, wanted, MOB_RETRY_TICKS, 1);
+        }
+    }
+
+    private void scheduleMob(UUID uuid, String wanted, long delay, int attempt) {
+        if (!plugin.isEnabled()) {
+            return;
+        }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            Player player = Bukkit.getPlayer(uuid);
+            ActiveDisguise current = active.get(uuid);
+            if (player == null || current == null || !wanted.equals(current.mob())
+                    || wanted.equals(shownMobs.get(uuid))) {
+                return;
+            }
+            if (attempt == 0) {
+                syncMob(player, wanted);
+                return;
+            }
+            if (showMob(player, wanted)) {
+                String previous = shownMobs.put(uuid, wanted);
+                if (previous != null && !previous.equals(wanted)) {
+                    hideMob(player, previous);
+                }
+            } else if (attempt < MOB_MAX_RETRIES) {
+                scheduleMob(uuid, wanted, MOB_RETRY_TICKS, attempt + 1);
+            } else {
+                plugin.getLogger().warning("ModelEngine model '" + wanted + "' for " + player.getName()
+                        + " was not found; is the model still loaded?");
+            }
+        }, delay);
+    }
+
+    private boolean showMob(Player target, String model) {
+        try {
+            return mobs.show(target, model);
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().log(Level.WARNING, "Could not show model '" + model + "' for " + target.getName(), e);
+            return false;
+        }
+    }
+
+    private void hideMob(Player target, String model) {
+        try {
+            mobs.hide(target, model);
+        } catch (RuntimeException | LinkageError e) {
+            plugin.getLogger().log(Level.WARNING, "Could not remove model '" + model + "' from " + target.getName(), e);
+        }
     }
 
     /** Real textures of an online player by exact real name (never their disguise). */
@@ -342,8 +444,8 @@ public final class DisguiseService {
             store.removeDisguise(player.getUniqueId());
             return;
         }
-        // No refresh: nobody has received this player's profile yet.
-        applyInternal(player, disguise, false);
+        // No refresh: nobody has received this player's profile yet. The model waits a few ticks.
+        applyInternal(player, disguise, false, false);
     }
 
     /** Called when a player leaves (after quit messages were rendered). */
@@ -353,6 +455,10 @@ public final class DisguiseService {
         registry.set(uuid, null);
         originals.remove(uuid);
         nametags.remove(uuid);
+        String shown = shownMobs.remove(uuid);
+        if (shown != null) {
+            hideMob(player, shown);
+        }
         if (disguise != null && !config.get().disguise().persistAcrossRelog()) {
             store.removeDisguise(uuid);
         }
@@ -397,7 +503,11 @@ public final class DisguiseService {
             Player player = Bukkit.getPlayer(disguise.target());
             ProfileOverride override = registry.get(disguise.target());
             registry.set(disguise.target(), null);
+            String shown = shownMobs.remove(disguise.target());
             if (player != null) {
+                if (shown != null) {
+                    hideMob(player, shown);
+                }
                 restoreTexts(player);
                 if (!serverStopping && override != null) {
                     refresh(player);
@@ -405,6 +515,7 @@ public final class DisguiseService {
             }
         }
         active.clear();
+        shownMobs.clear();
         nametags.clear();
         for (Player player : Bukkit.getOnlinePlayers()) {
             adapter.uninject(player);

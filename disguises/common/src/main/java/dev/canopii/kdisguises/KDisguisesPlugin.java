@@ -10,6 +10,11 @@ import dev.canopii.kdisguises.disguise.OverrideRegistry;
 import dev.canopii.kdisguises.gui.ChatPrompts;
 import dev.canopii.kdisguises.gui.MenuListener;
 import dev.canopii.kdisguises.listener.DisguiseListener;
+import dev.canopii.kdisguises.mob.MobModels;
+import dev.canopii.kdisguises.mob.MobResolver;
+import dev.canopii.kdisguises.mob.MythicMobModels;
+import dev.canopii.kdisguises.mob.modelengine.ModelEngineModels;
+import dev.canopii.kdisguises.mob.mythic.MythicMobsModels;
 import dev.canopii.kdisguises.nms.VersionAdapter;
 import dev.canopii.kdisguises.nms.VersionAdapters;
 import dev.canopii.kdisguises.preset.LibraryService;
@@ -53,6 +58,7 @@ public final class KDisguisesPlugin extends KingdomModule {
     private ChatPrompts prompts;
     private DisguiseActions actions;
     private BukkitTask nametagSync;
+    private MobResolver mobs;
 
     @Override
     public void onEnable() {
@@ -75,7 +81,9 @@ public final class KDisguisesPlugin extends KingdomModule {
         adapter = VersionAdapters.load(host(), registry, Bukkit.getMinecraftVersion(), config.versionAdapter(), getLogger());
         getLogger().info("Using version adapter '" + adapter.id() + "' for Minecraft " + Bukkit.getMinecraftVersion() + ".");
 
-        disguises = new DisguiseService(host(), this::config, store, registry, nametags, adapter, this::skins, mainThread);
+        mobs = new MobResolver(loadMobModels(), loadMythicModels());
+        disguises = new DisguiseService(host(), this::config, store, registry, nametags, adapter, this::skins, mainThread,
+                mobs.models());
         library = new LibraryService(store, () -> config.limits().maxSkinsPerPlayer(), () -> config.limits().maxGroups());
         presets = new PresetService(store, () -> config.limits().maxPresetsPerPlayer());
         prompts = new ChatPrompts(this);
@@ -141,6 +149,35 @@ public final class KDisguisesPlugin extends KingdomModule {
         }
     }
 
+    /** ModelEngine hook, only touched when ModelEngine is enabled so its classes are never needed otherwise. */
+    private MobModels loadMobModels() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) {
+            getLogger().info("ModelEngine not found: /kdis mob is unavailable.");
+            return MobModels.NONE;
+        }
+        try {
+            MobModels models = new ModelEngineModels();
+            getLogger().info("ModelEngine found: /kdis mob can disguise players as models.");
+            return models;
+        } catch (LinkageError e) {
+            getLogger().warning("This ModelEngine version is not supported (" + e + "); /kdis mob is unavailable.");
+            return MobModels.NONE;
+        }
+    }
+
+    /** MythicMobs hook so boss names work as well as model ids. */
+    private MythicMobModels loadMythicModels() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("MythicMobs")) {
+            return MythicMobModels.NONE;
+        }
+        try {
+            return new MythicMobsModels();
+        } catch (LinkageError e) {
+            getLogger().warning("Could not read MythicMobs mobs (" + e + "); /kdis mob only accepts model ids.");
+            return MythicMobModels.NONE;
+        }
+    }
+
     private void scheduleNametagSync() {
         if (nametagSync != null) {
             nametagSync.cancel();
@@ -165,6 +202,10 @@ public final class KDisguisesPlugin extends KingdomModule {
 
     public SkinService skins() {
         return skins;
+    }
+
+    public MobResolver mobs() {
+        return mobs;
     }
 
     public DisguiseService disguises() {

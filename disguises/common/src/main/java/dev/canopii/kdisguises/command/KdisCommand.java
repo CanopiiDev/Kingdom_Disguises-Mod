@@ -47,7 +47,7 @@ import java.util.function.Function;
 public final class KdisCommand {
 
     private static final List<String> PRESET_FIELDS = List.of("skin", "username", "displayname", "nametag",
-            "tabname", "shared", "meta", "rename", "clearskin");
+            "tabname", "mob", "shared", "meta", "rename", "clearskin");
 
     private final KDisguisesPlugin plugin;
 
@@ -109,6 +109,14 @@ public final class KdisCommand {
         root.then(textCommand("nametag", DisguiseActions.TextField.NAMETAG));
         root.then(textCommand("tabname", DisguiseActions.TextField.TAB_NAME));
         root.then(textCommand("displayname", DisguiseActions.TextField.DISPLAY_NAME));
+
+        // /kdis mob <player> <mob|--reset>
+        root.then(Commands.literal("mob")
+                .requires(src -> has(src, Perms.MOB))
+                .then(player("player").then(Commands.argument("mob", StringArgumentType.greedyString())
+                        .suggests(mobSuggestions())
+                        .executes(ctx -> run(ctx, sender -> actions().setMob(sender,
+                                actions().resolveTarget(arg(ctx, "player")), arg(ctx, "mob")))))));
 
         root.then(skinCommand());
         root.then(Commands.literal("skins")
@@ -327,7 +335,8 @@ public final class KdisCommand {
                     Messages.text("player", player == null ? disguise.target().toString() : player.getName()),
                     Messages.text("name", disguise.username() == null ? "-" : disguise.username()),
                     Messages.text("skin", disguise.skinLabel() == null ? "-" : disguise.skinLabel()),
-                    Messages.text("preset", disguise.presetId() == null ? "-" : disguise.presetId())));
+                    Messages.text("preset", disguise.presetId() == null ? "-" : disguise.presetId()),
+                    Messages.text("mob", disguise.mob() == null ? "-" : disguise.mob())));
         }
     }
 
@@ -431,6 +440,7 @@ public final class KdisCommand {
                 Messages.text("displayname", orDash(preset.displayName())),
                 Messages.text("nametag", orDash(preset.nametag())),
                 Messages.text("tabname", orDash(preset.tabName())),
+                Messages.text("mob", orDash(preset.mob())),
                 Messages.text("metadata", meta.isEmpty() ? "-" : meta.toString()));
         for (Component line : messages().lines("preset.info", resolver)) {
             sender.sendMessage(line);
@@ -482,6 +492,14 @@ public final class KdisCommand {
             case "displayname" -> builder.displayName(reset ? null : actions().validateFormat(value));
             case "nametag" -> builder.nametag(reset ? null : actions().validateFormat(value));
             case "tabname" -> builder.tabName(reset ? null : actions().validateFormat(value));
+            case "mob" -> {
+                if (reset) {
+                    builder.mob(null);
+                    break;
+                }
+                DisguiseActions.require(sender, Perms.MOB);
+                builder.mob(actions().resolveMob(value).modelId());
+            }
             case "shared" -> {
                 if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
                     throw new UserException("preset.edit-boolean");
@@ -615,6 +633,17 @@ public final class KdisCommand {
         });
     }
 
+    private SuggestionProvider<CommandSourceStack> mobSuggestions() {
+        return dynamic(sender -> {
+            List<String> values = new ArrayList<>();
+            values.add(DisguiseActions.RESET);
+            if (plugin.mobs().models().available()) {
+                values.addAll(plugin.mobs().suggestions());
+            }
+            return values;
+        });
+    }
+
     private SuggestionProvider<CommandSourceStack> presetValueSuggestions() {
         return (ctx, builder) -> {
             String field;
@@ -626,6 +655,7 @@ public final class KdisCommand {
             return switch (field) {
                 case "shared" -> suggest(builder, List.of("true", "false"));
                 case "skin" -> sources().getSuggestions(ctx, builder);
+                case "mob" -> mobSuggestions().getSuggestions(ctx, builder);
                 default -> suggest(builder, List.of(DisguiseActions.RESET));
             };
         };

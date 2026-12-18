@@ -10,6 +10,7 @@ public final class Perms {
     public static final String UNDISGUISE = "kdisguise.undisguise";
     public static final String SKIN = "kdisguise.skin";
     public static final String SKIN_UPLOAD = "kdisguise.skin.upload";
+    public static final String MOB = "kdisguise.mob";
     public static final String PRESET_CREATE = "kdisguise.preset.create";
     public static final String PRESET_EDIT = "kdisguise.preset.edit";
     public static final String PRESET_DELETE = "kdisguise.preset.delete";

@@ -20,8 +20,11 @@ public final class ItemCatalog {
     private final Map<String, CustomItem> byId = new LinkedHashMap<>();
 
     public static ItemCatalog load(File file, Logger logger) {
+        return load(YamlConfiguration.loadConfiguration(file), logger);
+    }
+
+    public static ItemCatalog load(YamlConfiguration yaml, Logger logger) {
         ItemCatalog catalog = new ItemCatalog();
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
         ConfigurationSection items = yaml.getConfigurationSection("items");
         if (items == null) {
             return catalog;

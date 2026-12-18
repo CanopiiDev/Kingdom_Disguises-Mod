@@ -16,7 +16,12 @@ Deze module (Paper 1.21.4 en 26.2) doet drie dingen:
 2. Voor de bosses heb je ook **MythicMobs** nodig. Bosses met een eigen 3D-model (het pack "NLG - Mobs") hebben daarnaast **ModelEngine** nodig. Zonder MythicMobs werkt de rest gewoon, alleen het bossmenu is dan grijs.
 3. Spelers moeten het server-resourcepack hebben. Zonder pack zien ze een gewoon diamanten zwaard en horen ze bij een hoorn niets.
 
-De jar bevat al een `items.yml` met de 419 items uit het TheKingdomServer-pack (ItemSkins, Overig en NLG - Mobs samen).
+De jar bevat al een `items.yml` met de 469 items uit TheKingdomServer-pack v3.
+
+Heb je al een `items.yml` van een eerdere versie? Dan werkt de plugin die bij het opstarten zelf bij:
+nieuwe items komen erbij, en items die je nooit hebt aangepast krijgen de nieuwe waarden (of verdwijnen
+als ze niet meer in de pack zitten). Items die je zelf hebt aangepast, verborgen of verwijderd blijven
+zoals ze zijn. In de console staat dan bijvoorbeeld `items.yml updated: 51 new, 2 updated, 1 removed (meat)`.
 
 ## Commands
 
@@ -109,6 +114,9 @@ Voor ontwikkelaars: de standaard `items.yml` in de jar maak je opnieuw met
 ```bash
 ./gradlew :items:generateItems -Ppacks="/pad/naar/pack.zip"
 ```
+
+Dat werkt ook `items-history.yml` bij. Daarmee weten bestaande servers welke items nieuw zijn en welke
+oude waarden ze mogen vervangen. Commit beide bestanden samen.
 
 Meerdere server-packs samenvoegen tot één pack: zie [`tools/pack-merger`](../tools/pack-merger/README.md).
 

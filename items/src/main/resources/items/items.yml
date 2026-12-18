@@ -117,6 +117,34 @@ items:
     variants:
     - diamond_leggings:40
     - iron_leggings:40
+  dreadstone_boots:
+    name: Dreadstone Boots
+    category: armor
+    model: custom/armor/dreadstone/dreadstone_boots
+    variants:
+    - diamond_boots:44
+    - iron_boots:44
+  dreadstone_chestplate:
+    name: Dreadstone Chestplate
+    category: armor
+    model: custom/armor/dreadstone/dreadstone_chestplate
+    variants:
+    - diamond_chestplate:44
+    - iron_chestplate:44
+  dreadstone_helmet:
+    name: Dreadstone Helmet
+    category: armor
+    model: custom/armor/dreadstone/dreadstone_helmet
+    variants:
+    - diamond_helmet:44
+    - iron_helmet:44
+  dreadstone_leggings:
+    name: Dreadstone Leggings
+    category: armor
+    model: custom/armor/dreadstone/dreadstone_leggings
+    variants:
+    - diamond_leggings:44
+    - iron_leggings:44
   duskveil_boots:
     name: Duskveil Boots
     category: armor
@@ -145,6 +173,34 @@ items:
     variants:
     - diamond_leggings:37
     - iron_leggings:37
+  elf_boots:
+    name: Elf Boots
+    category: armor
+    model: custom/armor/elf/elf_boots
+    variants:
+    - diamond_boots:48
+    - iron_boots:48
+  elf_chestplate:
+    name: Elf Chestplate
+    category: armor
+    model: custom/armor/elf/elf_chestplate
+    variants:
+    - diamond_chestplate:48
+    - iron_chestplate:48
+  elf_hat:
+    name: Elf Hat
+    category: armor
+    model: custom/armor/elf/elf_hat
+    variants:
+    - diamond_helmet:47
+    - iron_helmet:47
+  elf_leggings:
+    name: Elf Leggings
+    category: armor
+    model: custom/armor/elf/elf_leggings
+    variants:
+    - diamond_leggings:48
+    - iron_leggings:48
   elite_boots:
     name: Elite Boots
     category: armor
@@ -257,6 +313,34 @@ items:
     variants:
     - diamond_leggings:16
     - iron_leggings:16
+  gingerbread_boots:
+    name: Gingerbread Boots
+    category: armor
+    model: custom/armor/gingerbread/gingerbread_boots
+    variants:
+    - diamond_boots:51
+    - iron_boots:51
+  gingerbread_chestplate:
+    name: Gingerbread Chestplate
+    category: armor
+    model: custom/armor/gingerbread/gingerbread_chestplate
+    variants:
+    - diamond_chestplate:51
+    - iron_chestplate:51
+  gingerbread_helmet:
+    name: Gingerbread Helmet
+    category: armor
+    model: custom/armor/gingerbread/gingerbread_helmet
+    variants:
+    - diamond_helmet:51
+    - iron_helmet:51
+  gingerbread_leggings:
+    name: Gingerbread Leggings
+    category: armor
+    model: custom/armor/gingerbread/gingerbread_leggings
+    variants:
+    - diamond_leggings:51
+    - iron_leggings:51
   guardian_boots:
     name: Guardian Boots
     category: armor
@@ -705,6 +789,13 @@ items:
     variants:
     - diamond_helmet:20
     - iron_helmet:20
+  zaqra_kroon:
+    name: Zaqra Kroon
+    category: armor
+    model: custom/armor/kingdoms/zaqra/zaqra_kroon
+    variants:
+    - diamond_helmet:43
+    - iron_helmet:43
   zaqra_leggings:
     name: Zaqra Leggings
     category: armor
@@ -738,7 +829,7 @@ items:
     category: armor
     model: custom/armor/kingdoms/zera/zera_leggings
     variants:
-    - diamond_leggings:29
+    - diamond_leggings:28
     - iron_leggings:29
   knight_boots:
     name: Knight Boots
@@ -780,6 +871,54 @@ items:
     model: custom/armor/misc/jester_hat
     variants:
     - carved_pumpkin:5
+  job_adventurer_hat:
+    name: Job Adventurer Hat
+    category: armor
+    model: custom/armor/misc/job_adventurer_hat
+    variants:
+    - carved_pumpkin:10
+  job_builder_hat:
+    name: Job Builder Hat
+    category: armor
+    model: custom/armor/misc/job_builder_hat
+    variants:
+    - carved_pumpkin:11
+  job_chef_hat:
+    name: Job Chef Hat
+    category: armor
+    model: custom/armor/misc/job_chef_hat
+    variants:
+    - carved_pumpkin:12
+  job_farmer_hat:
+    name: Job Farmer Hat
+    category: armor
+    model: custom/armor/misc/job_farmer_hat
+    variants:
+    - carved_pumpkin:13
+  job_fisherman_hat:
+    name: Job Fisherman Hat
+    category: armor
+    model: custom/armor/misc/job_fisherman_hat
+    variants:
+    - carved_pumpkin:14
+  job_hunter_hat:
+    name: Job Hunter Hat
+    category: armor
+    model: custom/armor/misc/job_hunter_hat
+    variants:
+    - carved_pumpkin:15
+  job_lumberjack_hat:
+    name: Job Lumberjack Hat
+    category: armor
+    model: custom/armor/misc/job_lumberjack_hat
+    variants:
+    - carved_pumpkin:16
+  job_miner_hat:
+    name: Job Miner Hat
+    category: armor
+    model: custom/armor/misc/job_miner_hat
+    variants:
+    - carved_pumpkin:17
   kerstmuts:
     name: Kerstmuts
     category: armor
@@ -810,12 +949,46 @@ items:
     model: custom/armor/misc/party_hatgoud
     variants:
     - carved_pumpkin:4
+  speelgoed_kroon:
+    name: Speelgoed Kroon
+    category: armor
+    model: custom/armor/misc/speelgoed_kroon
+    variants:
+    - carved_pumpkin:18
   wizard_hat:
     name: Wizard Hat
     category: armor
     model: custom/armor/misc/wizard_hat
     variants:
     - carved_pumpkin:9
+  nemesis_boots:
+    name: Nemesis Boots
+    category: armor
+    model: custom/armor/nemesis/nemesis_boots
+    variants:
+    - diamond_boots:46
+    - iron_boots:46
+  nemesis_chestplate:
+    name: Nemesis Chestplate
+    category: armor
+    model: custom/armor/nemesis/nemesis_chestplate
+    variants:
+    - diamond_chestplate:46
+    - iron_chestplate:46
+  nemesis_helmet:
+    name: Nemesis Helmet
+    category: armor
+    model: custom/armor/nemesis/nemesis_helmet
+    variants:
+    - diamond_helmet:46
+    - iron_helmet:46
+  nemesis_leggings:
+    name: Nemesis Leggings
+    category: armor
+    model: custom/armor/nemesis/nemesis_leggings
+    variants:
+    - diamond_leggings:46
+    - iron_leggings:46
   paladin_boots:
     name: Paladin Boots
     category: armor
@@ -872,6 +1045,34 @@ items:
     variants:
     - diamond_leggings:35
     - iron_leggings:35
+  revenant_boots:
+    name: Revenant Boots
+    category: armor
+    model: custom/armor/revenant/revenant_boots
+    variants:
+    - diamond_boots:45
+    - iron_boots:45
+  revenant_chestplate:
+    name: Revenant Chestplate
+    category: armor
+    model: custom/armor/revenant/revenant_chestplate
+    variants:
+    - diamond_chestplate:45
+    - iron_chestplate:45
+  revenant_helmet:
+    name: Revenant Helmet
+    category: armor
+    model: custom/armor/revenant/revenant_helmet
+    variants:
+    - diamond_helmet:45
+    - iron_helmet:45
+  revenant_leggings:
+    name: Revenant Leggings
+    category: armor
+    model: custom/armor/revenant/revenant_leggings
+    variants:
+    - diamond_leggings:45
+    - iron_leggings:45
   royal_boots:
     name: Royal Boots
     category: armor
@@ -928,6 +1129,34 @@ items:
     variants:
     - diamond_leggings:34
     - iron_leggings:34
+  santa_boots:
+    name: Santa Boots
+    category: armor
+    model: custom/armor/santa/santa_boots
+    variants:
+    - diamond_boots:50
+    - iron_boots:50
+  santa_chestplate:
+    name: Santa Chestplate
+    category: armor
+    model: custom/armor/santa/santa_chestplate
+    variants:
+    - diamond_chestplate:50
+    - iron_chestplate:50
+  santa_hat:
+    name: Santa Hat
+    category: armor
+    model: custom/armor/santa/santa_hat
+    variants:
+    - diamond_helmet:49
+    - iron_helmet:49
+  santa_leggings:
+    name: Santa Leggings
+    category: armor
+    model: custom/armor/santa/santa_leggings
+    variants:
+    - diamond_leggings:50
+    - iron_leggings:50
   scarletsteel_boots:
     name: Scarletsteel Boots
     category: armor
@@ -1347,6 +1576,12 @@ items:
     variants:
     - honey_bottle:9
     - potion:9
+  holy_water:
+    name: Holy Water
+    category: drinks
+    model: custom/drinks/holy_water
+    variants:
+    - honey_bottle:18
   jenever:
     name: Jenever
     category: drinks
@@ -1389,6 +1624,12 @@ items:
     variants:
     - honey_bottle:10
     - potion:10
+  tripel_karmeliet:
+    name: Tripel Karmeliet
+    category: drinks
+    model: custom/drinks/tripel_karmeliet
+    variants:
+    - honey_bottle:19
   vodka:
     name: Vodka
     category: drinks
@@ -1831,12 +2072,6 @@ items:
     model: custom/food/lollipop
     variants:
     - cookie:21
-  meat:
-    name: Meat
-    category: food
-    model: custom/food/meat
-    variants:
-    - cooked_beef:9
   milk_steak:
     name: Milk Steak
     category: food
@@ -1948,6 +2183,18 @@ items:
     model: custom/food/tompouche
     variants:
     - cookie:32
+  wiltbraad_cooked:
+    name: Gebraden Wiltbraad
+    category: food
+    model: custom/food/wiltbraad_cooked
+    variants:
+    - cooked_beef:12
+  wiltbraad_rauw:
+    name: Rauw Wiltbraad
+    category: food
+    model: custom/food/wiltbraad_rauw
+    variants:
+    - beef:2
   frozen_apple_1:
     name: Frozen Apple 1
     category: golden_apple
@@ -2063,6 +2310,12 @@ items:
     model: custom/misc/s_guitar
     variants:
     - red_dye:12
+  slagtand:
+    name: Slagtand
+    category: misc
+    model: custom/misc/slagtand
+    variants:
+    - red_dye:33
   mud_ball:
     name: Mud Ball
     category: misc
@@ -2332,13 +2585,31 @@ items:
     category: tools
     model: custom/tools/pickaxe/bone_pickaxe
     variants:
-    - diamond_pickaxe:1
+    - diamond_pickaxe:5
   copper_pickaxe:
     name: Copper Pickaxe
     category: tools
     model: custom/tools/pickaxe/copper_pickaxe
     variants:
     - diamond_pickaxe:2
+  diamondcore_pickaxe:
+    name: Diamondcore Pickaxe
+    category: tools
+    model: custom/tools/pickaxe/diamondcore_pickaxe
+    variants:
+    - diamond_pickaxe:6
+  fossil_pickaxe:
+    name: Fossil Pickaxe
+    category: tools
+    model: custom/tools/pickaxe/fossil_pickaxe
+    variants:
+    - diamond_pickaxe:1
+  phoenix_pickaxe:
+    name: Phoenix Pickaxe
+    category: tools
+    model: custom/tools/pickaxe/phoenix_pickaxe
+    variants:
+    - diamond_pickaxe:4
   prismarine_pickaxe:
     name: Prismarine Pickaxe
     category: tools
@@ -2456,6 +2727,20 @@ items:
     - diamond_sword:36
     - iron_axe:36
     - iron_sword:36
+  dreadstone_harpoen:
+    name: Dreadstone Harpoen
+    category: weapon
+    model: custom/weapon/dreadstone_harpoen
+    variants:
+    - diamond_sword:66
+    - iron_sword:66
+  dreadstone_hooksword:
+    name: Dreadstone Hooksword
+    category: weapon
+    model: custom/weapon/dreadstone_hooksword
+    variants:
+    - diamond_sword:65
+    - iron_sword:65
   duskveil_dagger:
     name: Duskveil Dagger
     category: weapon
@@ -2498,6 +2783,13 @@ items:
     variants:
     - diamond_axe:22
     - iron_axe:22
+  freedom_longsword:
+    name: Freedom Longsword
+    category: weapon
+    model: custom/weapon/freedom_longsword
+    variants:
+    - diamond_sword:64
+    - iron_sword:64
   gemstone_dagger:
     name: Gemstone Dagger
     category: weapon
@@ -2519,6 +2811,13 @@ items:
     variants:
     - diamond_sword:7
     - iron_sword:7
+  goliath_sword:
+    name: Goliath Sword
+    category: weapon
+    model: custom/weapon/goliath_sword
+    variants:
+    - diamond_sword:67
+    - iron_sword:67
   guardian_broadaxe:
     name: Guardian Broadaxe
     category: weapon
@@ -2563,6 +2862,20 @@ items:
     variants:
     - diamond_sword:30
     - iron_sword:30
+  nemesis_speer:
+    name: Nemesis Speer
+    category: weapon
+    model: custom/weapon/nemesis_speer
+    variants:
+    - diamond_sword:71
+    - iron_sword:71
+  nemesis_sword:
+    name: Nemesis Sword
+    category: weapon
+    model: custom/weapon/nemesis_sword
+    variants:
+    - diamond_sword:70
+    - iron_sword:70
   paladin_hammer:
     name: Paladin Hammer
     category: weapon
@@ -2607,6 +2920,20 @@ items:
     variants:
     - diamond_sword:4
     - iron_sword:4
+  revenant_cutlass:
+    name: Revenant Cutlass
+    category: weapon
+    model: custom/weapon/revenant_cutlass
+    variants:
+    - diamond_sword:69
+    - iron_sword:69
+  revenant_sword:
+    name: Revenant Sword
+    category: weapon
+    model: custom/weapon/revenant_sword
+    variants:
+    - diamond_sword:68
+    - iron_sword:68
   rhevia_sword:
     name: Rhevia Sword
     category: weapon
@@ -2714,6 +3041,13 @@ items:
     variants:
     - diamond_sword:14
     - iron_sword:14
+  speelgoed_zwaard:
+    name: Speelgoed Zwaard
+    category: weapon
+    model: custom/weapon/speelgoed_zwaard
+    variants:
+    - diamond_sword:72
+    - iron_sword:72
   steel_mace:
     name: Steel Mace
     category: weapon

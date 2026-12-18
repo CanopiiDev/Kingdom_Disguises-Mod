@@ -8,6 +8,7 @@ import dev.canopii.kingdomitems.gui.MenuListener;
 import dev.canopii.kingdomitems.items.CustomItem;
 import dev.canopii.kingdomitems.items.ItemCatalog;
 import dev.canopii.kingdomitems.items.ItemFactory;
+import dev.canopii.kingdomitems.items.ItemHistory;
 import dev.canopii.kingdomitems.items.PackScanner;
 import dev.canopii.kingdomitems.items.Variant;
 import dev.canopii.kingdomitems.warhorn.WarhornManager;
@@ -16,6 +17,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
@@ -23,6 +25,9 @@ import dev.canopii.kingdomopname.api.KingdomModule;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -46,7 +51,11 @@ public final class KingdomItemsPlugin extends KingdomModule {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        saveResource("items.yml", false);
+        if (new File(getDataFolder(), "items.yml").isFile()) {
+            upgradeItems();
+        } else {
+            saveResource("items.yml", false);
+        }
         saveResource("warhorns.yml", false);
         packsFolder().toFile().mkdirs();
         warhorns = new WarhornManager(host());
@@ -62,6 +71,32 @@ public final class KingdomItemsPlugin extends KingdomModule {
         });
         getLogger().info(catalog.size() + " custom items, " + warhorns.horns().size() + " war horns, bosses: "
                 + (bosses().available() ? "MythicMobs" : "not available (MythicMobs is not installed)"));
+    }
+
+    /**
+     * Brings an existing items.yml up to date with the one in the jar: new items are added and items
+     * nobody edited get the new version (see {@link ItemHistory#upgrade}).
+     */
+    private void upgradeItems() {
+        File file = new File(getDataFolder(), "items.yml");
+        try (InputStream items = getResource("items.yml"); InputStream past = getResource("items-history.yml")) {
+            if (items == null || past == null) {
+                return;
+            }
+            ItemCatalog bundled = ItemCatalog.load(
+                    YamlConfiguration.loadConfiguration(new InputStreamReader(items, StandardCharsets.UTF_8)), getLogger());
+            ItemHistory history = ItemHistory.load(
+                    YamlConfiguration.loadConfiguration(new InputStreamReader(past, StandardCharsets.UTF_8)));
+            ItemHistory.Upgrade upgrade = history.upgrade(ItemCatalog.load(file, getLogger()), bundled);
+            if (upgrade.changed()) {
+                upgrade.catalog().save(file);
+                getLogger().info("items.yml updated: " + upgrade.added().size() + " new, "
+                        + upgrade.updated().size() + " updated, " + upgrade.removed().size() + " removed"
+                        + (upgrade.removed().isEmpty() ? "" : " (" + String.join(", ", upgrade.removed()) + ")"));
+            }
+        } catch (IOException | RuntimeException e) {
+            getLogger().log(Level.WARNING, "Could not update items.yml; keeping it as it is", e);
+        }
     }
 
     /** Reads config.yml, items.yml and warhorns.yml again. */

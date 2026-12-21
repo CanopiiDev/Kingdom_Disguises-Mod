@@ -35,6 +35,29 @@ recording:
   max-length-minutes: 60
   # Show the recording timer in the action bar.
   action-bar: true
+  # Record block placing and breaking that a protection plugin (WorldGuard, GriefPrevention,
+  # spawn protection) blocks. The world does not change while you record, but the NPC places or
+  # breaks the block on playback, so you can record on a protected set. false: only record what
+  # really happened.
+  record-blocked-actions: true
+
+scenes:
+  # Put the world back as it was when a scene stops: blocks placed and broken by its NPCs, TNT,
+  # explosions, fire, falling blocks and dropped items. Per scene: /knpc scene rollback <scene> on|off
+  rollback: true
+  # Hide a scene's NPCs when it stops, so the next scene can be set up. They show again when a
+  # scene with them plays. Per scene: /knpc scene hide <scene> on|off. Also: /knpc show scene:<name>
+  hide-npcs-on-stop: true
+  # Blocks around the scene's changes where fire spread, falling sand, flowing water and dropped
+  # items also count as the scene's (and are rolled back).
+  area-margin: 12
+  # Let scene explosions drop the blocks they destroy as items. Off by default: the blocks come
+  # back on rollback anyway.
+  explosion-drops: false
+  # Explosions the scene itself sets off (effects, TNT lit by NPCs) also break blocks inside
+  # WorldGuard or other protected regions, which normally stop TNT. Everything is rolled back.
+  # Explosions caused by players always follow the protection rules.
+  bypass-protection: true
 
 movement:
   # Search budget for /knpc move and the sequence 'move' command. Larger = longer paths,

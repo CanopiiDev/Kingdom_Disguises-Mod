@@ -14,6 +14,8 @@ import dev.canopii.kingdomnpcs.playback.PlaybackFootprint;
 import dev.canopii.kingdomnpcs.playback.PlaybackItems;
 import dev.canopii.kingdomnpcs.playback.PlaybackManager;
 import dev.canopii.kingdomnpcs.playback.PlaybackServices;
+import dev.canopii.kingdomnpcs.rollback.Journals;
+import dev.canopii.kingdomnpcs.rollback.RollbackListener;
 import dev.canopii.kingdomnpcs.scene.SceneManager;
 import dev.canopii.kingdomnpcs.scene.SceneStore;
 import dev.canopii.kingdomnpcs.sequence.SequenceManager;
@@ -42,6 +44,7 @@ public final class KingdomNPCsPlugin extends KingdomModule {
     private PlaybackManager playback;
     private EditorManager editor;
     private SceneManager scenes;
+    private Journals journals;
     private SequenceManager sequences;
     private Animations animations;
     private SkinResolver skins;
@@ -88,14 +91,16 @@ public final class KingdomNPCsPlugin extends KingdomModule {
         pending.load();
         pending.applyLoaded();
         PlaybackItems items = new PlaybackItems(host(), footprint);
+        journals = new Journals();
         PlaybackServices services = new PlaybackServices(packets, footprint, items, pending,
-                (npc, label) -> getLogger().fine("NPC " + npc.name() + " passed marker " + label), getLogger());
+                (npc, label) -> getLogger().fine("NPC " + npc.name() + " passed marker " + label), getLogger(), journals);
         playback = new PlaybackManager(services);
         editor = new EditorManager(npcs, playback);
 
         SceneStore sceneStore = new SceneStore(data.resolve("scenes.yml"), io, getLogger());
         sceneStore.load();
-        scenes = new SceneManager(npcs, playback, recordings, sceneStore, mainThread, getLogger());
+        scenes = new SceneManager(npcs, playback, recordings, sceneStore, journals, footprint, mainThread, getLogger());
+        scenes.settings(settings.scenes());
 
         animations = new Animations(settings.npc().sitHeightOffset());
         sequences = new SequenceManager(npcs, playback, recordings, scenes, animations, settings.sequences(), getLogger());
@@ -105,6 +110,14 @@ public final class KingdomNPCsPlugin extends KingdomModule {
 
         registerEvents(new CaptureListener(recorder, footprint, getLogger()));
         registerEvents(new NpcListener(this));
+        registerEvents(new RollbackListener(journals, () -> new RollbackListener.Settings(
+                settings.scenes().bypassProtection(), settings.scenes().explosionDrops())));
+        if (Bukkit.getPluginManager().getPlugin("WorldGuard") != null) {
+            getLogger().info("WorldGuard found: recordings keep block actions it blocks ("
+                    + (settings.recording().recordBlocked() ? "on" : "off") + "), scene explosions "
+                    + (settings.scenes().bypassProtection() ? "go through protected regions" : "follow its flags")
+                    + " and are rolled back");
+        }
 
         KnpcCommand command = new KnpcCommand(this, mainThread);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
@@ -136,6 +149,7 @@ public final class KingdomNPCsPlugin extends KingdomModule {
         npcs.settings(settings.npc());
         recorder.settings(settings.recording());
         sequences.settings(settings.sequences());
+        scenes.settings(settings.scenes());
         animations.sitOffset(settings.npc().sitHeightOffset());
         scenes.store().load();
         npcs.refreshVisibility();
@@ -169,7 +183,7 @@ public final class KingdomNPCsPlugin extends KingdomModule {
             getLogger().log(Level.SEVERE, "Could not save active recordings", e);
         }
         sequences.stopAll();
-        scenes.stopAll();
+        scenes.shutdown();
         editor.shutdown();
         npcs.saveNow();
         npcs.shutdown();

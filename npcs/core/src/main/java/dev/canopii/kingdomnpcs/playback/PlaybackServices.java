@@ -8,5 +8,6 @@ import java.util.logging.Logger;
 
 /** Shared services a playback needs to touch the world. */
 public record PlaybackServices(NpcPackets packets, PlaybackFootprint footprint, PlaybackItems items,
-                               PendingBlockChanges pending, BiConsumer<LiveNpc, String> markers, Logger logger) {
+                               PendingBlockChanges pending, BiConsumer<LiveNpc, String> markers, Logger logger,
+                               WorldWatch watch) {
 }

@@ -7,7 +7,7 @@ Eén Paper-plugin met alles wat je nodig hebt om op de Kingdom-server opnames te
 | Onderdeel | Wat het doet | Commands | Uitleg |
 |---|---|---|---|
 | **Disguises** | Skin, naam, nametag en tab-naam van een speler veranderen zonder opnieuw in te loggen. Met presets en een skin-bibliotheek. | `/kdis` | [disguises/README.md](disguises/README.md) |
-| **NPCs** | Jezelf opnemen en laten naspelen door een NPC die eruitziet als een echte speler. Met scènes met meerdere NPC's en sequences. | `/knpc` | [npcs/README.md](npcs/README.md) |
+| **NPCs** | Jezelf opnemen en laten naspelen door een NPC die eruitziet als een echte speler. Met scènes met meerdere NPC's, menigtes (crowds), TNT/explosies die bij het stoppen worden teruggezet, en sequences. Werkt met WorldGuard. | `/knpc` | [npcs/README.md](npcs/README.md) |
 | **Items** | Custom items uit het resourcepack via een menu, MythicMobs-bosses oproepen, en oorlogshoorns die de hele server hoort. | `/kitems`, `/kboss`, `/warhorn` | [items/README.md](items/README.md) |
 
 `/kou` laat de versie zien, de credits en welke onderdelen aan staan.

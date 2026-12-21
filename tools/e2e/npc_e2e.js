@@ -198,7 +198,7 @@ const blockName = p => bot.blockAt(p)?.name;
   check(await cmd('/knpc scene play s1', 'started with 2 NPC(s)'), '/knpc scene play');
   check(await cmd('/knpc scene pause s1', 'paused'), '/knpc scene pause');
   check(await cmd('/knpc scene resume s1', 'resumed'), '/knpc scene resume');
-  check(await cmd('/knpc scene stop s1', 'stopped'), '/knpc scene stop');
+  check(await cmd('/knpc scene stop s1 show', 'stopped'), '/knpc scene stop (NPCs stay visible)');
 
   // ---- sequences and click actions
   check(await cmd('/knpc seq exec guard say "Hello there"; animate nod; set greeted', 'Hello there'), 'inline sequence: say');

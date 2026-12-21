@@ -58,21 +58,94 @@ public final class SceneStore {
             }
             Scene scene = new Scene(name);
             scene.loop(section.getBoolean("loop", false));
+            // get(key, null) reads only what the file holds (an explicit default ignores defaults).
+            scene.rollback(section.get("rollback", null) instanceof Boolean b ? b : null);
+            scene.hideOnStop(section.get("hide-on-stop", null) instanceof Boolean b ? b : null);
             for (Map<?, ?> map : section.getMapList("tracks")) {
                 try {
-                    String npc = String.valueOf(map.get("npc"));
-                    String recording = String.valueOf(map.get("recording"));
-                    int offset = map.get("offset") instanceof Number n ? n.intValue() : 0;
-                    double speed = map.get("speed") instanceof Number n ? n.doubleValue() : 1.0;
-                    WorldMode mode = map.get("world") == null ? WorldMode.REAL : WorldMode.parse(String.valueOf(map.get("world")));
-                    scene.tracks().add(new Scene.Track(npc.toLowerCase(Locale.ROOT), recording.toLowerCase(Locale.ROOT),
-                            offset, speed, mode));
+                    scene.tracks().add(track(map));
                 } catch (RuntimeException e) {
                     logger.warning("Skipping a track of scene '" + name + "': " + e.getMessage());
                 }
             }
+            for (Map<?, ?> map : section.getMapList("effects")) {
+                try {
+                    scene.effects().add(effect(map));
+                } catch (RuntimeException e) {
+                    logger.warning("Skipping an effect of scene '" + name + "': " + e.getMessage());
+                }
+            }
             scenes.put(name, scene);
         }
+    }
+
+    static Scene.Track track(Map<?, ?> map) {
+        Object npc = map.get("npc");
+        Object recording = map.get("recording");
+        if (npc == null || recording == null) {
+            throw new IllegalArgumentException("a track needs npc and recording");
+        }
+        int offset = map.get("offset") instanceof Number n ? n.intValue() : 0;
+        double speed = map.get("speed") instanceof Number n ? n.doubleValue() : 1.0;
+        WorldMode mode = map.get("world") == null ? WorldMode.REAL : WorldMode.parse(String.valueOf(map.get("world")));
+        double dx = map.get("dx") instanceof Number n ? n.doubleValue() : 0;
+        double dy = map.get("dy") instanceof Number n ? n.doubleValue() : 0;
+        double dz = map.get("dz") instanceof Number n ? n.doubleValue() : 0;
+        String crowd = map.get("crowd") == null ? null : String.valueOf(map.get("crowd")).toLowerCase(Locale.ROOT);
+        return new Scene.Track(String.valueOf(npc).toLowerCase(Locale.ROOT),
+                String.valueOf(recording).toLowerCase(Locale.ROOT), offset, speed, mode, dx, dy, dz, crowd);
+    }
+
+    static Scene.Effect effect(Map<?, ?> map) {
+        Scene.EffectType type = Scene.EffectType.parse(String.valueOf(map.get("type")));
+        int tick = map.get("at") instanceof Number n ? n.intValue() : 0;
+        Object world = map.get("world");
+        double x = map.get("x") instanceof Number n ? n.doubleValue() : Double.NaN;
+        double y = map.get("y") instanceof Number n ? n.doubleValue() : Double.NaN;
+        double z = map.get("z") instanceof Number n ? n.doubleValue() : Double.NaN;
+        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) {
+            throw new IllegalArgumentException("an effect needs x, y and z");
+        }
+        float power = map.get("power") instanceof Number n ? n.floatValue() : 4f;
+        boolean fire = map.get("fire") instanceof Boolean b && b;
+        int fuse = map.get("fuse") instanceof Number n ? n.intValue() : 40;
+        return new Scene.Effect(type, tick, world == null ? null : String.valueOf(world), x, y, z, power, fire, fuse);
+    }
+
+    static Map<String, Object> serialise(Scene.Track track) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("npc", track.npc());
+        map.put("recording", track.recording());
+        map.put("offset", track.offset());
+        map.put("speed", track.speed());
+        map.put("world", track.worldMode().name().toLowerCase(Locale.ROOT));
+        if (track.moved()) {
+            map.put("dx", track.dx());
+            map.put("dy", track.dy());
+            map.put("dz", track.dz());
+        }
+        if (track.crowd() != null) {
+            map.put("crowd", track.crowd());
+        }
+        return map;
+    }
+
+    static Map<String, Object> serialise(Scene.Effect effect) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("type", effect.type().id());
+        map.put("at", effect.tick());
+        map.put("world", effect.world());
+        map.put("x", effect.x());
+        map.put("y", effect.y());
+        map.put("z", effect.z());
+        if (effect.type() == Scene.EffectType.TNT || effect.type() == Scene.EffectType.EXPLOSION) {
+            map.put("power", (double) effect.power());
+            map.put("fire", effect.fire());
+        }
+        if (effect.type() == Scene.EffectType.TNT) {
+            map.put("fuse", effect.fuse());
+        }
+        return map;
     }
 
     public Scene get(String name) {
@@ -97,6 +170,19 @@ public final class SceneStore {
         return scene;
     }
 
+    /** Copies a scene under a new name. */
+    public Scene copy(String from, String to) {
+        Scene source = get(from);
+        if (source == null) {
+            throw new IllegalArgumentException("No scene named " + from);
+        }
+        Scene created = create(to);
+        Scene copy = source.copy(created.name());
+        scenes.put(copy.name(), copy);
+        save();
+        return copy;
+    }
+
     public boolean delete(String name) {
         boolean removed = scenes.remove(name.toLowerCase(Locale.ROOT)) != null;
         if (removed) {
@@ -110,22 +196,29 @@ public final class SceneStore {
         io.run(() -> AtomicFiles.write(file, text.getBytes(StandardCharsets.UTF_8), true));
     }
 
-    private String serialise() {
+    String serialise() {
         YamlConfiguration yaml = new YamlConfiguration();
         for (Scene scene : scenes.values()) {
             String base = "scenes." + scene.name();
             yaml.set(base + ".loop", scene.loop());
+            if (scene.rollback() != null) {
+                yaml.set(base + ".rollback", scene.rollback());
+            }
+            if (scene.hideOnStop() != null) {
+                yaml.set(base + ".hide-on-stop", scene.hideOnStop());
+            }
             List<Map<String, Object>> tracks = new ArrayList<>();
             for (Scene.Track track : scene.tracks()) {
-                Map<String, Object> map = new LinkedHashMap<>();
-                map.put("npc", track.npc());
-                map.put("recording", track.recording());
-                map.put("offset", track.offset());
-                map.put("speed", track.speed());
-                map.put("world", track.worldMode().name().toLowerCase(Locale.ROOT));
-                tracks.add(map);
+                tracks.add(serialise(track));
             }
             yaml.set(base + ".tracks", tracks);
+            if (!scene.effects().isEmpty()) {
+                List<Map<String, Object>> effects = new ArrayList<>();
+                for (Scene.Effect effect : scene.effects()) {
+                    effects.add(serialise(effect));
+                }
+                yaml.set(base + ".effects", effects);
+            }
         }
         return yaml.saveToString();
     }

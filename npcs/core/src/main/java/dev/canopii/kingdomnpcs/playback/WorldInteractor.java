@@ -27,6 +27,7 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.entity.ThrowableProjectile;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -143,7 +144,9 @@ final class WorldInteractor {
         }
         services.footprint().markBlock(location.getWorld(), location.getBlockX(), location.getBlockY(),
                 location.getBlockZ());
-        location.getBlock().setBlockData(data, false);
+        Block block = location.getBlock();
+        services.watch().beforeChange(npc, block);
+        block.setBlockData(data, false);
         return true;
     }
 
@@ -172,6 +175,7 @@ final class WorldInteractor {
                 case Action.ItemPickup pickup -> pickup(tick, pickup);
                 case Action.Projectile projectile -> projectile(tick, projectile);
                 case Action.Attack attack -> attack(tick, attack);
+                case Action.TntPrime tnt -> tnt(tick, tnt);
                 case Action.Damage damage -> {
                     npc.hurt();
                     Location loc = npc.location();
@@ -289,6 +293,7 @@ final class WorldInteractor {
             return;
         }
         services.footprint().markBlock(loc.getWorld(), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
+        services.watch().beforeChange(npc, block);
         BlockData before = block.getBlockData();
         if (options.blockDrops()) {
             ItemStack tool = Items.fromBytes(broken.tool());
@@ -431,6 +436,7 @@ final class WorldInteractor {
             return;
         }
         ItemStack after = Items.fromBytes(slot.after());
+        services.watch().beforeChange(npc, loc.getBlock());
         inventory.setItem(slot.slot(), after.isEmpty() ? null : after);
         report.count(Outcome.REAL);
     }
@@ -468,6 +474,7 @@ final class WorldInteractor {
             spawned.setCanMobPickup(false);
             services.items().adopt(spawned, drop.dropId());
         });
+        services.watch().spawned(npc, item);
         Objects.requireNonNull(item);
         report.count(options.worldMode() == WorldMode.REAL ? Outcome.REAL : Outcome.VISUAL);
     }
@@ -564,6 +571,32 @@ final class WorldInteractor {
             services.items().adopt(spawned, null);
         });
         Objects.requireNonNull(entity);
+        services.watch().spawned(npc, entity);
+        report.count(Outcome.REAL);
+    }
+
+    private void tnt(int tick, Action.TntPrime tnt) {
+        Location loc = new Location(world(), tnt.x() + options.dx(), tnt.y() + options.dy(), tnt.z() + options.dz());
+        if (options.worldMode() != WorldMode.REAL) {
+            sound(loc, "entity.tnt.primed", 1.0f, 1.0f);
+            report.note(options.worldMode() == WorldMode.NONE ? Outcome.SKIPPED : Outcome.VISUAL, tick,
+                    "TNT not lit (world mode " + options.worldMode() + ")");
+            return;
+        }
+        if (!loaded(loc)) {
+            report.note(Outcome.MISSING_TARGET, tick, "TNT: chunk not loaded");
+            return;
+        }
+        TNTPrimed primed = loc.getWorld().spawn(loc, TNTPrimed.class, spawned -> {
+            spawned.setFuseTicks(Math.max(1, tnt.fuse()));
+            spawned.setVelocity(new Vector(tnt.vx(), tnt.vy(), tnt.vz()));
+            if (tnt.power() > 0) {
+                spawned.setYield(tnt.power());
+            }
+            services.footprint().markEntity(spawned.getUniqueId());
+        });
+        sound(loc, "entity.tnt.primed", 1.0f, 1.0f);
+        services.watch().spawned(npc, primed);
         report.count(Outcome.REAL);
     }
 

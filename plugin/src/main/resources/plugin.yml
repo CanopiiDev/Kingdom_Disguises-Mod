@@ -7,7 +7,7 @@ authors: [Damerion]
 contributors: [NOG]
 website: https://github.com/CanopiiDev/Kingdom_Disguises-Mod
 load: POSTWORLD
-softdepend: [MythicMobs, ModelEngine]
+softdepend: [MythicMobs, ModelEngine, WorldGuard]
 
 # Commands are registered through Paper's Brigadier lifecycle API:
 #   /kou (info), /kdis (disguises), /knpc (NPCs), /kitems, /kboss, /warhorn (items).

@@ -219,6 +219,8 @@ public final class KnpcCommand implements BasicCommand {
                 case "report" -> report(sender, rest);
                 case "edit" -> edit(sender, rest);
                 case "scene" -> scene(sender, rest);
+                case "hide" -> visibility(sender, rest, true);
+                case "show", "unhide" -> visibility(sender, rest, false);
                 case "seq", "sequence" -> sequence(sender, rest);
                 case "flag" -> flag(sender, rest);
                 case "reload" -> {
@@ -259,10 +261,17 @@ public final class KnpcCommand implements BasicCommand {
                 line(sender, "/knpc edit preview [speed] [from]");
             }
             case "scene" -> {
-                line(sender, "/knpc scene create|delete|info <name> | list");
+                line(sender, "/knpc scene create|delete|info <name> | list | copy <scene> <new>");
                 line(sender, "/knpc scene add <scene> <npc> <recording> [offset t] [speed x] [world mode]");
                 line(sender, "/knpc scene removetrack <scene> <number> | loop <scene> on|off");
-                line(sender, "/knpc scene play|pause|resume|stop <name>");
+                line(sender, "/knpc scene play|pause|resume <name> | stop <name|all> [keep] [show]");
+                line(sender, "/knpc scene switch <to> [from]   - stop (roll back, hide) and play the next scene");
+                line(sender, "/knpc scene effect add <scene> tnt|explosion|fire|lightning [at t] [power p] [fuse t] [fire]");
+                line(sender, "/knpc scene effect list|clear <scene> | effect remove <scene> <number>");
+                line(sender, "/knpc scene crowd add <scene> <recording[,...]> <count> [spacing s] [rows r] [scatter x]");
+                line(sender, "      [jitter t] [vary x] [skin random|<skin>,...] [world mode] [name n] [here]");
+                line(sender, "/knpc scene crowd list <scene> | crowd remove <scene> <crowd>");
+                line(sender, "/knpc scene rollback|hide <scene> on|off|default   /knpc hide|show <npc|scene:<name>|all>");
             }
             case "seq", "sequence" -> {
                 line(sender, "/knpc seq list | run <npc> <sequence> | exec <npc> <script> | stop <npc> | status");
@@ -270,7 +279,7 @@ public final class KnpcCommand implements BasicCommand {
             }
             default -> {
                 line(sender, "/knpc create <name> [skin]   skins: steve, alex, kdis:<id>, player:<name>, mojang:<name>, recording:<name>");
-                line(sender, "/knpc remove|info|tphere|tp|reset <npc>   /knpc list");
+                line(sender, "/knpc remove|info|tphere|tp|reset <npc>   /knpc list   /knpc hide|show <npc|scene:<name>|all>");
                 line(sender, "/knpc skin <npc> <skin> | equip <npc> <slot|all> [item|hand|none]");
                 line(sender, "/knpc nametag|lookclose|lefthanded <npc> on|off | pose <npc> <pose>");
                 line(sender, "/knpc click <npc> <sequence|script|none>");
@@ -320,12 +329,35 @@ public final class KnpcCommand implements BasicCommand {
     private void list(CommandSender sender) {
         List<String> names = plugin.npcs().names();
         info(sender, names.size() + " NPC(s)");
+        // Crowd members are summed up per crowd, so a crowd of hundreds does not flood the chat.
+        Map<String, String> crowdOf = new java.util.HashMap<>();
+        for (String sceneName : plugin.scenes().store().names()) {
+            Scene scene = plugin.scenes().store().get(sceneName);
+            for (Scene.Track track : scene.tracks()) {
+                if (track.crowd() != null) {
+                    crowdOf.put(track.npc(), track.crowd() + " (scene " + scene.name() + ")");
+                }
+            }
+        }
+        Map<String, int[]> crowds = new java.util.TreeMap<>();
         for (String name : names) {
             LiveNpc npc = plugin.npcs().get(name);
+            String crowd = crowdOf.get(name);
+            if (crowd != null) {
+                int[] counts = crowds.computeIfAbsent(crowd, k -> new int[2]);
+                counts[0]++;
+                if (npc.definition().hidden()) {
+                    counts[1]++;
+                }
+                continue;
+            }
             line(sender, name + " @ " + npc.definition().world() + " " + fmt(npc.definition().x()) + " "
                     + fmt(npc.definition().y()) + " " + fmt(npc.definition().z())
+                    + (npc.definition().hidden() ? "  (hidden)" : "")
                     + (npc.driver() != null ? "  [" + npc.driver().describe() + "]" : ""));
         }
+        crowds.forEach((crowd, counts) -> line(sender, "crowd " + crowd + ": " + counts[0] + " NPC(s)"
+                + (counts[1] > 0 ? ", " + counts[1] + " hidden" : "")));
     }
 
     private static String fmt(double v) {
@@ -342,7 +374,8 @@ public final class KnpcCommand implements BasicCommand {
                 + d.pose().name().toLowerCase(Locale.ROOT) + (d.sitting() ? " (sitting)" : ""));
         Location now = npc.location();
         line(sender, "Now: " + (now.getWorld() == null ? "?" : now.getWorld().getName()) + " " + fmt(now.getX()) + " "
-                + fmt(now.getY()) + " " + fmt(now.getZ()) + "   viewers: " + npc.viewerCount());
+                + fmt(now.getY()) + " " + fmt(now.getZ()) + "   viewers: " + npc.viewerCount()
+                + (d.hidden() ? "   (hidden: /knpc show " + d.name() + ")" : ""));
         line(sender, "Equipment: " + d.equipment().entrySet().stream()
                 .filter(e -> !Items.isEmpty(e.getValue()))
                 .map(e -> e.getKey().name().toLowerCase(Locale.ROOT) + "=" + Items.describe(e.getValue()))
@@ -750,6 +783,9 @@ public final class KnpcCommand implements BasicCommand {
             }
             plugin.sequences().stop(npc.name());
             PlaybackDriver driver = plugin.playback().play(npc, recording, opts);
+            if (plugin.npcs().setHidden(npc, false)) {
+                plugin.npcs().save();
+            }
             plugin.npcs().updateVisibility(npc);
             ok(sender, npc.name() + " plays " + recording.name() + " (" + Durations.format(driver.endTick() - opts.from())
                     + ", world " + opts.worldMode().name().toLowerCase(Locale.ROOT) + ")");
@@ -776,11 +812,12 @@ public final class KnpcCommand implements BasicCommand {
         String target = arg(a, 0, "stop <npc|all>");
         if (target.equalsIgnoreCase("all")) {
             plugin.sequences().stopAll();
-            plugin.scenes().stopAll();
+            List<SceneManager.StopResult> scenes = plugin.scenes().stopAll();
             for (String name : plugin.npcs().names()) {
                 plugin.playback().stop(plugin.npcs().get(name));
             }
             ok(sender, "Stopped all playbacks, scenes and sequences");
+            scenes.forEach(result -> reportStop(sender, result));
             return;
         }
         LiveNpc npc = npc(target);
@@ -953,42 +990,45 @@ public final class KnpcCommand implements BasicCommand {
         return scene;
     }
 
+    private static final String SCENE_USAGE = "scene create|copy|delete|list|info|add|removetrack|loop|rollback|hide|"
+            + "effect|crowd|play|pause|resume|stop|switch";
+
     private void scene(CommandSender sender, String[] a) {
         need(sender, P_SCENE);
-        String sub = arg(a, 0, "scene create|delete|list|info|add|removetrack|loop|play|pause|resume|stop").toLowerCase(Locale.ROOT);
+        String sub = arg(a, 0, SCENE_USAGE).toLowerCase(Locale.ROOT);
         switch (sub) {
             case "create" -> {
                 Scene scene = plugin.scenes().store().create(arg(a, 1, "scene create <name>"));
-                ok(sender, "Created scene " + scene.name() + ". Add tracks with /knpc scene add");
+                ok(sender, "Created scene " + scene.name() + ". Add tracks with /knpc scene add, effects with "
+                        + "/knpc scene effect add, crowds with /knpc scene crowd add");
+            }
+            case "copy" -> {
+                String usage = "scene copy <scene> <new name>";
+                Scene copy = plugin.scenes().store().copy(arg(a, 1, usage), arg(a, 2, usage));
+                ok(sender, "Copied to scene " + copy.name() + " (" + copy.tracks().size() + " track(s), "
+                        + copy.effects().size() + " effect(s); the NPCs are shared)");
             }
             case "delete" -> {
                 String name = arg(a, 1, "scene delete <name>");
-                SceneManager.Run run = plugin.scenes().run(name);
-                if (run != null) {
-                    run.stop();
+                if (plugin.scenes().run(name) != null) {
+                    plugin.scenes().stop(name);
                 }
                 if (!plugin.scenes().store().delete(name)) {
                     throw new Fail("No scene named " + name);
                 }
-                ok(sender, "Deleted scene " + name);
+                ok(sender, "Deleted scene " + name + " (its NPCs are kept; remove crowd NPCs first with "
+                        + "/knpc scene crowd remove)");
             }
             case "list" -> {
                 List<String> names = plugin.scenes().store().names();
-                info(sender, names.size() + " scene(s): " + String.join(", ", names));
-            }
-            case "info" -> {
-                Scene scene = scene(arg(a, 1, "scene info <name>"));
-                info(sender, "Scene " + scene.name() + (scene.loop() ? " (loops)" : ""));
-                int i = 1;
-                for (Scene.Track t : scene.tracks()) {
-                    line(sender, i++ + ". " + t.npc() + " plays " + t.recording() + " at " + Durations.format(t.offset())
-                            + " x" + t.speed() + " world " + t.worldMode().name().toLowerCase(Locale.ROOT));
+                List<String> shown = new ArrayList<>();
+                for (String name : names) {
+                    SceneManager.Run run = plugin.scenes().run(name);
+                    shown.add(run == null ? name : name + (run.running() ? " (playing)" : " (ended)"));
                 }
-                SceneManager.Run run = plugin.scenes().run(scene.name());
-                if (run != null) {
-                    line(sender, "Running: tick " + run.tick() + (run.paused() ? " (paused)" : ""));
-                }
+                info(sender, names.size() + " scene(s): " + String.join(", ", shown));
             }
+            case "info" -> sceneInfo(sender, scene(arg(a, 1, "scene info <name>")));
             case "add" -> {
                 String usage = "scene add <scene> <npc> <recording> [offset t] [speed x] [world real|visual|none]";
                 Scene scene = scene(arg(a, 1, usage));
@@ -1029,33 +1069,439 @@ public final class KnpcCommand implements BasicCommand {
                 Scene scene = scene(arg(a, 1, "scene loop <scene> on|off"));
                 scene.loop(onOff(arg(a, 2, "scene loop <scene> on|off")));
                 plugin.scenes().store().save();
-                ok(sender, "Loop " + (scene.loop() ? "on" : "off"));
+                ok(sender, "Loop " + (scene.loop() ? "on" : "off")
+                        + (scene.loop() && plugin.scenes().rollbackOf(scene) ? " (the world is rolled back before every round)" : ""));
             }
+            case "rollback", "hide" -> {
+                String usage = "scene " + sub + " <scene> on|off|default";
+                Scene scene = scene(arg(a, 1, usage));
+                String value = arg(a, 2, usage).toLowerCase(Locale.ROOT);
+                Boolean setting = value.equals("default") ? null : onOff(value);
+                if (sub.equals("rollback")) {
+                    scene.rollback(setting);
+                } else {
+                    scene.hideOnStop(setting);
+                }
+                plugin.scenes().store().save();
+                ok(sender, sub.equals("rollback")
+                        ? "Rollback on stop: " + onOffText(plugin.scenes().rollbackOf(scene)) + (setting == null ? " (config default)" : "")
+                        : "Hide NPCs on stop: " + onOffText(plugin.scenes().hideOnStopOf(scene)) + (setting == null ? " (config default)" : ""));
+            }
+            case "effect", "effects" -> sceneEffect(sender, Arrays.copyOfRange(a, 1, a.length));
+            case "crowd", "crowds" -> sceneCrowd(sender, Arrays.copyOfRange(a, 1, a.length));
             case "play", "start" -> {
                 String name = arg(a, 1, "scene play <name>");
                 async(sender, plugin.scenes().play(name), run -> {
                     run.drivers().keySet().forEach(n -> plugin.sequences().stop(n));
-                    ok(sender, "Scene " + run.scene().name() + " started with " + run.drivers().size() + " NPC(s)");
+                    ok(sender, "Scene " + run.scene().name() + " started with " + run.drivers().size() + " NPC(s)"
+                            + (run.scene().effects().isEmpty() ? "" : " and " + run.scene().effects().size() + " effect(s)"));
                 });
             }
-            case "pause", "resume", "stop" -> {
+            case "switch", "swap", "next" -> {
+                String usage = "scene switch <to scene> [from scene]";
+                String to = arg(a, 1, usage);
+                String from = a.length > 2 ? a[2] : null;
+                List<SceneManager.StopResult> stopped = new ArrayList<>();
+                CompletableFuture<SceneManager.Run> started = plugin.scenes().switchTo(to, from, stopped);
+                stopped.forEach(result -> reportStop(sender, result));
+                async(sender, started, run -> {
+                    run.drivers().keySet().forEach(n -> plugin.sequences().stop(n));
+                    ok(sender, "Switched to scene " + run.scene().name() + " (" + run.drivers().size() + " NPC(s))");
+                });
+            }
+            case "pause", "resume" -> {
                 String name = arg(a, 1, "scene " + sub + " <name>");
                 SceneManager.Run run = plugin.scenes().run(name);
-                if (run == null) {
-                    throw new Fail("Scene " + name + " is not running");
+                if (run == null || !run.running()) {
+                    throw new Fail("Scene " + name + " is not playing");
                 }
-                switch (sub) {
-                    case "pause" -> run.pause();
-                    case "resume" -> run.resume();
-                    default -> {
-                        run.stop();
-                        plugin.scenes().runs().remove(run.scene().name());
+                if (sub.equals("pause")) {
+                    run.pause();
+                } else {
+                    run.resume();
+                }
+                ok(sender, "Scene " + run.scene().name() + " " + sub + "d");
+            }
+            case "stop" -> {
+                String usage = "scene stop <name|all> [keep] [show]";
+                String name = arg(a, 1, usage);
+                boolean keep = false;
+                boolean show = false;
+                for (int i = 2; i < a.length; i++) {
+                    switch (a[i].toLowerCase(Locale.ROOT)) {
+                        case "keep" -> keep = true;
+                        case "show" -> show = true;
+                        default -> throw new Fail("Unknown option " + a[i] + ". Usage: /knpc " + usage);
                     }
                 }
-                ok(sender, "Scene " + run.scene().name() + " " + sub + (sub.endsWith("e") ? "d" : "ped"));
+                List<String> names = name.equalsIgnoreCase("all") ? new ArrayList<>(plugin.scenes().runs().keySet())
+                        : List.of(name);
+                if (names.isEmpty()) {
+                    throw new Fail("No scene is playing");
+                }
+                for (String n : names) {
+                    SceneManager.Run run = plugin.scenes().run(n);
+                    if (run == null) {
+                        throw new Fail("Scene " + n + " is not playing");
+                    }
+                    Scene scene = run.scene();
+                    reportStop(sender, plugin.scenes().stop(n, !keep && plugin.scenes().rollbackOf(scene),
+                            !show && plugin.scenes().hideOnStopOf(scene)));
+                }
             }
-            default -> throw new Fail("Unknown scene subcommand " + sub);
+            default -> throw new Fail("Unknown scene subcommand " + sub + ". Usage: /knpc " + SCENE_USAGE);
         }
+    }
+
+    private static String onOffText(boolean value) {
+        return value ? "on" : "off";
+    }
+
+    private static void reportStop(CommandSender sender, SceneManager.StopResult result) {
+        if (result == null) {
+            return;
+        }
+        StringBuilder text = new StringBuilder("Scene " + result.scene() + " stopped");
+        if (result.rolledBack()) {
+            text.append("; rolled back ").append(result.blocks()).append(" block(s)");
+            if (result.entities() > 0) {
+                text.append(" and removed ").append(result.entities()).append(" item(s)/entit(ies)");
+            }
+        } else {
+            text.append("; world changes kept");
+        }
+        if (result.hidden() > 0) {
+            text.append("; ").append(result.hidden()).append(" NPC(s) hidden (/knpc show scene:").append(result.scene())
+                    .append(")");
+        }
+        ok(sender, text.toString());
+    }
+
+    private void sceneInfo(CommandSender sender, Scene scene) {
+        SceneManager scenes = plugin.scenes();
+        info(sender, "Scene " + scene.name() + (scene.loop() ? " (loops)" : "") + " - rollback "
+                + onOffText(scenes.rollbackOf(scene)) + ", hide NPCs on stop " + onOffText(scenes.hideOnStopOf(scene)));
+        int i = 1;
+        Map<String, Integer> crowdSizes = new java.util.LinkedHashMap<>();
+        Map<String, java.util.Set<String>> crowdRecordings = new java.util.LinkedHashMap<>();
+        for (Scene.Track t : scene.tracks()) {
+            if (t.crowd() != null) {
+                crowdSizes.merge(t.crowd(), 1, Integer::sum);
+                crowdRecordings.computeIfAbsent(t.crowd(), k -> new java.util.TreeSet<>()).add(t.recording());
+                i++;
+                continue;
+            }
+            line(sender, i++ + ". " + t.npc() + " plays " + t.recording() + " at " + Durations.format(t.offset())
+                    + " x" + t.speed() + " world " + t.worldMode().name().toLowerCase(Locale.ROOT)
+                    + (t.moved() ? " moved " + fmt(t.dx()) + " " + fmt(t.dy()) + " " + fmt(t.dz()) : ""));
+        }
+        crowdSizes.forEach((crowd, size) -> line(sender, "crowd " + crowd + ": " + size + " NPC(s) playing "
+                + String.join(", ", crowdRecordings.get(crowd))));
+        int e = 1;
+        for (Scene.Effect effect : scene.effects()) {
+            line(sender, "effect " + e++ + ". " + describe(effect));
+        }
+        SceneManager.Run run = scenes.run(scene.name());
+        if (run != null) {
+            line(sender, (run.running() ? "Playing: tick " + run.tick() + (run.paused() ? " (paused)" : "")
+                    : "Ended: last shot still in place") + ", " + run.changedBlocks() + " block(s) changed so far");
+        }
+    }
+
+    private static String describe(Scene.Effect effect) {
+        String where = " at " + fmt(effect.x()) + " " + fmt(effect.y()) + " " + fmt(effect.z()) + " (" + effect.world() + ")";
+        return switch (effect.type()) {
+            case TNT -> "TNT lit at " + Durations.format(effect.tick()) + ", fuse " + Durations.format(effect.fuse())
+                    + ", power " + effect.power() + (effect.fire() ? ", fire" : "") + where;
+            case EXPLOSION -> "explosion at " + Durations.format(effect.tick()) + ", power " + effect.power()
+                    + (effect.fire() ? ", fire" : "") + where;
+            case FIRE -> "fire at " + Durations.format(effect.tick()) + where;
+            case LIGHTNING -> "lightning at " + Durations.format(effect.tick()) + where;
+        };
+    }
+
+    private void sceneEffect(CommandSender sender, String[] a) {
+        String usage = "scene effect add <scene> tnt|explosion|fire|lightning [at t] [power p] [fuse t] [fire]"
+                + " | effect list|clear <scene> | effect remove <scene> <number>";
+        String sub = arg(a, 0, usage).toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "add" -> {
+                Player player = player(sender);
+                Scene scene = scene(arg(a, 1, usage));
+                Scene.EffectType type = Scene.EffectType.parse(arg(a, 2, usage));
+                int at = 0;
+                float power = type == Scene.EffectType.TNT ? 4f : 3f;
+                int fuse = 40;
+                boolean fire = false;
+                for (int i = 3; i < a.length; i++) {
+                    switch (a[i].toLowerCase(Locale.ROOT)) {
+                        case "at", "offset", "time" -> at = ticks(arg(a, ++i, usage));
+                        case "power", "size" -> power = (float) number(arg(a, ++i, usage));
+                        case "fuse" -> fuse = ticks(arg(a, ++i, usage));
+                        case "fire" -> fire = true;
+                        default -> throw new Fail("Unknown option " + a[i] + ". Usage: /knpc " + usage);
+                    }
+                }
+                Location loc = player.getLocation();
+                boolean centred = type == Scene.EffectType.TNT || type == Scene.EffectType.FIRE;
+                double x = centred ? loc.getBlockX() + 0.5 : loc.getX();
+                double y = centred ? loc.getBlockY() : loc.getY();
+                double z = centred ? loc.getBlockZ() + 0.5 : loc.getZ();
+                Scene.Effect effect = new Scene.Effect(type, at, loc.getWorld().getName(), x, y, z, power, fire, fuse);
+                scene.effects().add(effect);
+                plugin.scenes().store().save();
+                ok(sender, "Added effect " + scene.effects().size() + " to " + scene.name() + ": " + describe(effect));
+            }
+            case "list" -> {
+                Scene scene = scene(arg(a, 1, usage));
+                info(sender, scene.effects().size() + " effect(s) in " + scene.name());
+                int i = 1;
+                for (Scene.Effect effect : scene.effects()) {
+                    line(sender, i++ + ". " + describe(effect));
+                }
+            }
+            case "remove" -> {
+                Scene scene = scene(arg(a, 1, usage));
+                int index = (int) number(arg(a, 2, usage)) - 1;
+                if (index < 0 || index >= scene.effects().size()) {
+                    throw new Fail(scene.effects().isEmpty() ? "Scene " + scene.name() + " has no effects"
+                            : "Effect number must be 1.." + scene.effects().size());
+                }
+                scene.effects().remove(index);
+                plugin.scenes().store().save();
+                ok(sender, "Removed effect " + (index + 1));
+            }
+            case "clear" -> {
+                Scene scene = scene(arg(a, 1, usage));
+                int count = scene.effects().size();
+                scene.effects().clear();
+                plugin.scenes().store().save();
+                ok(sender, "Removed " + count + " effect(s) from " + scene.name());
+            }
+            default -> throw new Fail("Usage: /knpc " + usage);
+        }
+    }
+
+    // ------------------------------------------------------------------ crowds
+
+    private static final int MAX_CROWD = 500;
+
+    private void sceneCrowd(CommandSender sender, String[] a) {
+        String usage = "scene crowd add <scene> <recording[,recording...]> <count> [name n] [spacing s] [rows r]"
+                + " [scatter 0-1] [jitter t] [vary 0-0.5] [skin random|<skin>[,<skin>...]] [world real|visual|none] [here]"
+                + " | crowd list <scene> | crowd remove <scene> <crowd>";
+        String sub = arg(a, 0, usage).toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "add", "create" -> crowdAdd(sender, a, usage);
+            case "list" -> {
+                Scene scene = scene(arg(a, 1, usage));
+                List<String> crowds = scene.crowds();
+                info(sender, crowds.size() + " crowd(s) in " + scene.name() + (crowds.isEmpty() ? "" : ": "));
+                for (String crowd : crowds) {
+                    long size = scene.tracks().stream().filter(t -> crowd.equals(t.crowd())).count();
+                    line(sender, crowd + ": " + size + " NPC(s)");
+                }
+            }
+            case "remove", "delete" -> {
+                Scene scene = scene(arg(a, 1, usage));
+                String crowd = arg(a, 2, usage).toLowerCase(Locale.ROOT);
+                List<Scene.Track> members = scene.tracks().stream().filter(t -> crowd.equals(t.crowd())).toList();
+                if (members.isEmpty()) {
+                    throw new Fail("Scene " + scene.name() + " has no crowd named " + crowd);
+                }
+                if (plugin.scenes().run(scene.name()) != null) {
+                    reportStop(sender, plugin.scenes().stop(scene.name()));
+                }
+                scene.tracks().removeAll(members);
+                plugin.scenes().store().save();
+                int removed = 0;
+                for (Scene.Track track : members) {
+                    LiveNpc npc = plugin.npcs().get(track.npc());
+                    if (npc != null && !usedElsewhere(npc.name())) {
+                        plugin.sequences().stop(npc.name());
+                        plugin.npcs().remove(npc, false);
+                        removed++;
+                    }
+                }
+                plugin.npcs().save();
+                ok(sender, "Removed crowd " + crowd + " from " + scene.name() + " (" + removed + " NPC(s) deleted)");
+            }
+            default -> throw new Fail("Usage: /knpc " + usage);
+        }
+    }
+
+    private boolean usedElsewhere(String npc) {
+        for (String name : plugin.scenes().store().names()) {
+            Scene other = plugin.scenes().store().get(name);
+            if (other != null && other.tracks().stream().anyMatch(t -> t.npc().equals(npc))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void crowdAdd(CommandSender sender, String[] a, String usage) {
+        need(sender, P_NPC);
+        Scene scene = scene(arg(a, 1, usage));
+        List<String> recordingNames = new ArrayList<>();
+        for (String part : arg(a, 2, usage).split(",")) {
+            if (part.isBlank()) {
+                continue;
+            }
+            String name = recordingName(part);
+            if (!plugin.recordings().exists(name)) {
+                throw new Fail("No recording named " + name);
+            }
+            recordingNames.add(name);
+        }
+        if (recordingNames.isEmpty()) {
+            throw new Fail("Name at least one recording");
+        }
+        int count = (int) number(arg(a, 3, usage));
+        if (count < 1 || count > MAX_CROWD) {
+            throw new Fail("A crowd has 1.." + MAX_CROWD + " NPCs");
+        }
+        String crowdName = null;
+        double spacing = 1.5;
+        int rows = 0;
+        double scatter = 0.35;
+        int jitter = 20;
+        double vary = 0.05;
+        List<String> skinSpecs = List.of("random");
+        WorldMode mode = WorldMode.NONE;
+        boolean here = false;
+        for (int i = 4; i < a.length; i++) {
+            switch (a[i].toLowerCase(Locale.ROOT)) {
+                case "name" -> crowdName = arg(a, ++i, usage).toLowerCase(Locale.ROOT);
+                case "spacing" -> spacing = number(arg(a, ++i, usage));
+                case "rows" -> rows = (int) number(arg(a, ++i, usage));
+                case "scatter" -> scatter = number(arg(a, ++i, usage));
+                case "jitter" -> jitter = ticks(arg(a, ++i, usage));
+                case "vary" -> vary = number(arg(a, ++i, usage));
+                case "skin", "skins" -> skinSpecs = Arrays.stream(arg(a, ++i, usage).split(","))
+                        .filter(s -> !s.isBlank()).toList();
+                case "world" -> mode = WorldMode.parse(arg(a, ++i, usage));
+                case "here" -> here = true;
+                default -> throw new Fail("Unknown option " + a[i] + ". Usage: /knpc " + usage);
+            }
+        }
+        if (vary < 0 || vary > 0.5) {
+            throw new Fail("vary must be between 0 and 0.5 (speed differences between members)");
+        }
+        if (skinSpecs.isEmpty()) {
+            throw new Fail("Name at least one skin");
+        }
+        if (crowdName == null) {
+            int n = 1;
+            while (scene.crowds().contains(scene.name() + "c" + n)) {
+                n++;
+            }
+            crowdName = scene.name() + "c" + n;
+        }
+        if (!Npc.validName(crowdName) || crowdName.length() > 26) {
+            throw new Fail("Crowd names use a-z, 0-9, _ and - (max 26)");
+        }
+        if (scene.crowds().contains(crowdName)) {
+            throw new Fail("Scene " + scene.name() + " already has a crowd named " + crowdName);
+        }
+        for (int i = 1; i <= count; i++) {
+            String member = dev.canopii.kingdomnpcs.scene.CrowdLayout.memberName(crowdName, i);
+            if (plugin.npcs().get(member) != null) {
+                throw new Fail("An NPC named " + member + " already exists; pick another crowd name with: name <crowd>");
+            }
+        }
+        java.util.Random random = new java.util.Random();
+        List<double[]> spots = dev.canopii.kingdomnpcs.scene.CrowdLayout.grid(count, spacing, rows, scatter, random);
+        Location anchor = here ? player(sender).getLocation() : null;
+
+        // Load each recording and resolve each skin once, then create everything on the main thread.
+        Map<String, CompletableFuture<Recording>> loads = new java.util.LinkedHashMap<>();
+        recordingNames.forEach(r -> loads.put(r, plugin.recordings().load(r)));
+        boolean randomSkins = skinSpecs.size() == 1 && skinSpecs.get(0).equalsIgnoreCase("random");
+        Map<String, CompletableFuture<NpcSkin>> skins = new java.util.LinkedHashMap<>();
+        if (!randomSkins) {
+            for (String spec : skinSpecs) {
+                skins.put(spec, plugin.skins().resolve(spec));
+            }
+        }
+        List<CompletableFuture<?>> all = new ArrayList<>(loads.values());
+        all.addAll(skins.values());
+        String crowd = crowdName;
+        int jitterTicks = jitter;
+        double speedVary = vary;
+        WorldMode worldMode = mode;
+        List<String> specs = skinSpecs;
+        info(sender, "Creating crowd " + crowd + " with " + count + " NPC(s)...");
+        async(sender, CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)), ignored -> {
+            if (scene.crowds().contains(crowd) || plugin.scenes().store().get(scene.name()) != scene) {
+                throw new Fail("The scene changed while the crowd was being created");
+            }
+            for (int i = 0; i < count; i++) {
+                String member = dev.canopii.kingdomnpcs.scene.CrowdLayout.memberName(crowd, i + 1);
+                Recording recording = loads.get(recordingNames.get(i % recordingNames.size())).join();
+                if (recording.frames().isEmpty()) {
+                    throw new Fail("Recording " + recording.name() + " has no motion");
+                }
+                double baseX = anchor == null ? 0 : Math.floor(anchor.getX()) - Math.floor(recording.frames().x(0));
+                double baseY = anchor == null ? 0 : Math.floor(anchor.getY()) - Math.floor(recording.frames().y(0));
+                double baseZ = anchor == null ? 0 : Math.floor(anchor.getZ()) - Math.floor(recording.frames().z(0));
+                double dx = baseX + spots.get(i)[0];
+                double dz = baseZ + spots.get(i)[1];
+                String world = recording.worldName(recording.frames().world(0));
+                org.bukkit.World bukkitWorld = world == null ? null : org.bukkit.Bukkit.getWorld(world);
+                if (bukkitWorld == null) {
+                    throw new Fail("World " + world + " of recording " + recording.name() + " is not loaded");
+                }
+                Location spot = new Location(bukkitWorld, recording.frames().x(0) + dx, recording.frames().y(0) + baseY,
+                        recording.frames().z(0) + dz, recording.frames().yaw(0), 0);
+                NpcSkin skin = randomSkins
+                        ? NpcSkin.defaultSkin(random.nextInt(dev.canopii.kingdomnpcs.npc.DefaultSkins.SKIN_COUNT))
+                        : skins.get(specs.get(i % specs.size())).join();
+                plugin.npcs().create(member, spot, skin, false);
+                int offset = jitterTicks <= 0 ? 0 : random.nextInt(jitterTicks + 1);
+                double speed = Math.max(0.05, Math.round((1 + (random.nextDouble() * 2 - 1) * speedVary) * 100) / 100.0);
+                scene.tracks().add(new Scene.Track(member, recording.name(), offset, speed, worldMode, dx, baseY, dz, crowd));
+            }
+            plugin.npcs().save();
+            plugin.scenes().store().save();
+            ok(sender, "Added crowd " + crowd + " to " + scene.name() + ": " + count + " NPC(s) playing "
+                    + String.join(", ", recordingNames) + " (world " + worldMode.name().toLowerCase(Locale.ROOT)
+                    + "). Play it with /knpc scene play " + scene.name());
+        });
+    }
+
+    // ------------------------------------------------------------------ hide / show
+
+    private void visibility(CommandSender sender, String[] a, boolean hide) {
+        need(sender, P_NPC);
+        String usage = (hide ? "hide" : "show") + " <npc|scene:<name>|all>";
+        String target = arg(a, 0, usage);
+        List<LiveNpc> targets = new ArrayList<>();
+        String lower = target.toLowerCase(Locale.ROOT);
+        if (lower.equals("all")) {
+            targets.addAll(plugin.npcs().all());
+        } else if (lower.startsWith("scene:")) {
+            Scene scene = scene(target.substring(6));
+            for (Scene.Track track : scene.tracks()) {
+                LiveNpc npc = plugin.npcs().get(track.npc());
+                if (npc != null && !targets.contains(npc)) {
+                    targets.add(npc);
+                }
+            }
+        } else {
+            targets.add(npc(target));
+        }
+        int changed = 0;
+        for (LiveNpc npc : targets) {
+            if (plugin.npcs().setHidden(npc, hide)) {
+                changed++;
+            }
+        }
+        if (changed > 0) {
+            plugin.npcs().save();
+        }
+        ok(sender, (hide ? "Hid " : "Showed ") + changed + " NPC(s)"
+                + (changed < targets.size() ? " (" + (targets.size() - changed) + " already " + (hide ? "hidden" : "visible") + ")" : ""));
     }
 
     // ------------------------------------------------------------------ sequences
@@ -1139,7 +1585,7 @@ public final class KnpcCommand implements BasicCommand {
         if (a.length <= 1) {
             return List.of("create", "remove", "list", "info", "tphere", "tp", "skin", "equip", "nametag", "lookclose",
                     "lefthanded", "pose", "click", "reset", "move", "anim", "look", "rec", "play", "pause", "resume",
-                    "stop", "report", "edit", "scene", "seq", "flag", "reload", "help");
+                    "stop", "report", "edit", "scene", "seq", "flag", "hide", "show", "reload", "help");
         }
         String sub = a[0].toLowerCase(Locale.ROOT);
         int i = a.length - 1;
@@ -1243,14 +1689,78 @@ public final class KnpcCommand implements BasicCommand {
                 }
                 return List.of();
             }
+            case "hide", "show", "unhide" -> {
+                if (i != 1) {
+                    return List.of();
+                }
+                List<String> targets = new ArrayList<>(npcs);
+                targets.add("all");
+                plugin.scenes().store().names().forEach(n -> targets.add("scene:" + n));
+                return targets;
+            }
             case "scene" -> {
                 if (i == 1) {
-                    return List.of("create", "delete", "list", "info", "add", "removetrack", "loop", "play", "pause",
-                            "resume", "stop");
+                    return List.of("create", "copy", "delete", "list", "info", "add", "removetrack", "loop", "rollback",
+                            "hide", "effect", "crowd", "play", "pause", "resume", "stop", "switch");
                 }
                 String what = a[1].toLowerCase(Locale.ROOT);
+                List<String> scenes = plugin.scenes().store().names();
+                if (what.equals("effect") || what.equals("effects")) {
+                    if (i == 2) {
+                        return List.of("add", "list", "remove", "clear");
+                    }
+                    if (i == 3) {
+                        return scenes;
+                    }
+                    if (i == 4 && a[2].equalsIgnoreCase("add")) {
+                        return List.of("tnt", "explosion", "fire", "lightning");
+                    }
+                    return a[2].equalsIgnoreCase("add") ? List.of("at", "power", "fuse", "fire") : List.of();
+                }
+                if (what.equals("crowd") || what.equals("crowds")) {
+                    if (i == 2) {
+                        return List.of("add", "list", "remove");
+                    }
+                    if (i == 3) {
+                        return scenes;
+                    }
+                    if (a[2].equalsIgnoreCase("remove")) {
+                        Scene scene = plugin.scenes().store().get(a[3]);
+                        return i == 4 && scene != null ? scene.crowds() : List.of();
+                    }
+                    if (a[2].equalsIgnoreCase("add")) {
+                        if (i == 4) {
+                            return recs;
+                        }
+                        if (i == 5) {
+                            return List.of("10", "25", "50", "100");
+                        }
+                        String previous = a[i - 1].toLowerCase(Locale.ROOT);
+                        return switch (previous) {
+                            case "world" -> List.of("real", "visual", "none");
+                            case "skin", "skins" -> List.of("random", "steve", "alex");
+                            case "name", "spacing", "rows", "scatter", "jitter", "vary" -> List.of();
+                            default -> List.of("name", "spacing", "rows", "scatter", "jitter", "vary", "skin", "world", "here");
+                        };
+                    }
+                    return List.of();
+                }
+                if (what.equals("stop")) {
+                    if (i == 2) {
+                        List<String> running = new ArrayList<>(plugin.scenes().runs().keySet());
+                        running.add("all");
+                        return running;
+                    }
+                    return List.of("keep", "show");
+                }
+                if ((what.equals("rollback") || what.equals("hide")) && i == 3) {
+                    return List.of("on", "off", "default");
+                }
                 if (i == 2 && !what.equals("create") && !what.equals("list")) {
-                    return plugin.scenes().store().names();
+                    return scenes;
+                }
+                if ((what.equals("switch") || what.equals("swap") || what.equals("next")) && i == 3) {
+                    return new ArrayList<>(plugin.scenes().runs().keySet());
                 }
                 if (what.equals("add")) {
                     if (i == 3) {

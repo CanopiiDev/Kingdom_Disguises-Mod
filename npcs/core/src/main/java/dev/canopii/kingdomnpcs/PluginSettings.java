@@ -2,6 +2,7 @@ package dev.canopii.kingdomnpcs;
 
 import dev.canopii.kingdomnpcs.capture.RecordingManager;
 import dev.canopii.kingdomnpcs.npc.NpcSettings;
+import dev.canopii.kingdomnpcs.scene.SceneManager;
 import dev.canopii.kingdomnpcs.sequence.SequenceManager;
 import org.bukkit.configuration.file.FileConfiguration;
 
@@ -9,6 +10,7 @@ import java.util.logging.Logger;
 
 /** config.yml, read into typed settings with range checks. */
 public record PluginSettings(NpcSettings npc, RecordingManager.Settings recording, SequenceManager.Settings sequences,
+                             SceneManager.Settings scenes,
                       String kdisSkinsFile, boolean clickRightOnly) {
 
     public static PluginSettings load(FileConfiguration c, Logger logger) {
@@ -28,13 +30,21 @@ public record PluginSettings(NpcSettings npc, RecordingManager.Settings recordin
                 (int) clamp(c.getInt("recording.watch-radius", r.watchRadius()), 0, 6, "recording.watch-radius", logger),
                 (int) clamp(c.getInt("recording.watch-ticks", r.watchTicks()), 1, 400, "recording.watch-ticks", logger),
                 (int) clamp(c.getInt("recording.max-length-minutes", r.maxTicks() / 1200), 1, 600, "recording.max-length-minutes", logger) * 1200,
-                c.getBoolean("recording.action-bar", r.actionBar()));
+                c.getBoolean("recording.action-bar", r.actionBar()),
+                c.getBoolean("recording.record-blocked-actions", r.recordBlocked()));
+        SceneManager.Settings sd = SceneManager.Settings.defaults();
+        SceneManager.Settings scenes = new SceneManager.Settings(
+                c.getBoolean("scenes.rollback", sd.rollback()),
+                c.getBoolean("scenes.hide-npcs-on-stop", sd.hideOnStop()),
+                (int) clamp(c.getInt("scenes.area-margin", sd.areaMargin()), 0, 64, "scenes.area-margin", logger),
+                c.getBoolean("scenes.explosion-drops", sd.explosionDrops()),
+                c.getBoolean("scenes.bypass-protection", sd.bypassProtection()));
         SequenceManager.Settings s = SequenceManager.Settings.defaults();
         SequenceManager.Settings sequences = new SequenceManager.Settings(
                 (int) clamp(c.getInt("movement.max-path-nodes", s.pathNodes()), 200, 50000, "movement.max-path-nodes", logger),
                 clamp(c.getDouble("sequences.say-range", s.sayRange()), 1, 256, "sequences.say-range", logger),
                 c.getString("sequences.say-format", s.sayFormat()));
-        return new PluginSettings(npc, recording, sequences,
+        return new PluginSettings(npc, recording, sequences, scenes,
                 c.getString("skins.kdisguises-file", "../disguises/data/skins.json"),
                 c.getBoolean("npc.click-right-only", true));
     }

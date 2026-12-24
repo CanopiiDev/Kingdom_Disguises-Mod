@@ -53,6 +53,7 @@ public final class DefaultSkins {
         return switch (skin.type()) {
             case STEVE -> uuidFor(STEVE_INDEX);
             case ALEX -> uuidFor(ALEX_INDEX);
+            case DEFAULT -> uuidFor(skin.defaultIndex());
             case TEXTURE -> randomUuid();
         };
     }
@@ -62,6 +63,7 @@ public final class DefaultSkins {
         return switch (skin.type()) {
             case STEVE -> indexOf(uuid) == STEVE_INDEX;
             case ALEX -> indexOf(uuid) == ALEX_INDEX;
+            case DEFAULT -> indexOf(uuid) == skin.defaultIndex();
             case TEXTURE -> true;
         };
     }

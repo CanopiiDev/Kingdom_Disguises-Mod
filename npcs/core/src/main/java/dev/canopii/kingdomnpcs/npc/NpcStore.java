@@ -117,6 +117,7 @@ public final class NpcStore {
         boolean sitting;
         boolean leftHanded;
         String clickSequence;
+        boolean hidden;
 
         static Dto of(Npc npc) {
             Dto dto = new Dto();
@@ -144,6 +145,7 @@ public final class NpcStore {
             dto.sitting = npc.sitting();
             dto.leftHanded = npc.leftHanded();
             dto.clickSequence = npc.clickSequence();
+            dto.hidden = npc.hidden();
             return dto;
         }
 
@@ -152,6 +154,7 @@ public final class NpcStore {
             NpcSkin skin = switch (type) {
                 case STEVE -> NpcSkin.STEVE;
                 case ALEX -> NpcSkin.ALEX;
+                case DEFAULT -> NpcSkin.defaultSkin(new NpcSkin(type, skinSource, null, null).defaultIndex());
                 case TEXTURE -> NpcSkin.texture(skinSource, skinValue, skinSignature);
             };
             UUID uuid = profileId == null ? DefaultSkins.uuidFor(skin) : UUID.fromString(profileId);
@@ -168,6 +171,7 @@ public final class NpcStore {
             npc.sitting(sitting);
             npc.leftHanded(leftHanded);
             npc.clickSequence(clickSequence);
+            npc.hidden(hidden);
             return npc;
         }
     }

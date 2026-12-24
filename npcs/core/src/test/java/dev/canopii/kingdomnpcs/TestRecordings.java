@@ -61,7 +61,8 @@ public final class TestRecordings {
                 new Action.BedLeave(),
                 new Action.Consume(new byte[]{8}),
                 new Action.Sound("minecraft:block.note_block.harp", 1f, 0.5f, pos),
-                new Action.Marker("cue"));
+                new Action.Marker("cue"),
+                new Action.TntPrime(3.5, 64, -2.5, 0, 0.2, 0, 80, 4f));
         int tick = 1;
         for (Action action : all) {
             rec.addAction(tick, action);

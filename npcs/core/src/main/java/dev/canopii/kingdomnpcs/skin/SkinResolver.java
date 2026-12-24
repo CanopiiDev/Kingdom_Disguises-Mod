@@ -33,6 +33,7 @@ import java.util.regex.Pattern;
  * Turns a skin specification into an {@link NpcSkin}:
  * <ul>
  *   <li>{@code steve}, {@code alex} - the client's built-in default skins</li>
+ *   <li>{@code random}, {@code default:<0-17>} - any of the 18 built-in default skins</li>
  *   <li>{@code kdis:<id>} - a skin saved in the KDisguises skin library</li>
  *   <li>{@code player:<name>} - an online player's current skin, otherwise Mojang's</li>
  *   <li>{@code mojang:<name>} - the skin of a Mojang account</li>
@@ -67,10 +68,22 @@ public final class SkinResolver {
         if (lower.equals("alex")) {
             return CompletableFuture.completedFuture(NpcSkin.ALEX);
         }
+        if (lower.equals("random")) {
+            return CompletableFuture.completedFuture(NpcSkin.defaultSkin(
+                    java.util.concurrent.ThreadLocalRandom.current().nextInt(dev.canopii.kingdomnpcs.npc.DefaultSkins.SKIN_COUNT)));
+        }
+        if (lower.startsWith("default:")) {
+            try {
+                return CompletableFuture.completedFuture(NpcSkin.defaultSkin(Integer.parseInt(lower.substring(8))));
+            } catch (IllegalArgumentException e) {
+                return CompletableFuture.failedFuture(new SkinException("Default skins are default:0 .. default:"
+                        + (dev.canopii.kingdomnpcs.npc.DefaultSkins.SKIN_COUNT - 1)));
+            }
+        }
         int colon = trimmed.indexOf(':');
         if (colon < 0) {
             return CompletableFuture.failedFuture(new SkinException("Unknown skin '" + spec
-                    + "'. Use steve, alex, kdis:<id>, player:<name>, mojang:<name> or recording:<name>."));
+                    + "'. Use steve, alex, random, default:<0-17>, kdis:<id>, player:<name>, mojang:<name> or recording:<name>."));
         }
         String kind = lower.substring(0, colon);
         String arg = trimmed.substring(colon + 1);

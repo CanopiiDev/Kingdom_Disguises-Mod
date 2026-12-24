@@ -31,4 +31,16 @@ class DefaultSkinsTest {
         assertFalse(Npc.validName(""));
         assertEquals("guard", Npc.normalise("Guard"));
     }
+
+    @org.junit.jupiter.api.Test
+    void everyDefaultSkinIndexGetsAMatchingUuid() {
+        for (int index = 0; index < DefaultSkins.SKIN_COUNT; index++) {
+            NpcSkin skin = NpcSkin.defaultSkin(index);
+            org.junit.jupiter.api.Assertions.assertEquals(index, skin.defaultIndex());
+            java.util.UUID uuid = DefaultSkins.uuidFor(skin);
+            org.junit.jupiter.api.Assertions.assertEquals(index, DefaultSkins.indexOf(uuid));
+            org.junit.jupiter.api.Assertions.assertTrue(DefaultSkins.matches(uuid, skin));
+        }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> NpcSkin.defaultSkin(18));
+    }
 }

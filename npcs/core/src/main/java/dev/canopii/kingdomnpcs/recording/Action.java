@@ -150,11 +150,18 @@ public sealed interface Action {
         public String kind() { return "marker"; }
     }
 
+    /** World: the player lit TNT (or TNT they lit was primed). It explodes after {@code fuse} ticks. */
+    record TntPrime(double x, double y, double z, double vx, double vy, double vz, int fuse, float power)
+            implements Action {
+        public int typeId() { return 22; }
+        public String kind() { return "tnt"; }
+    }
+
     /** True for actions that change the world when played back in world mode. */
     static boolean changesWorld(Action action) {
         return action instanceof BlockPlace || action instanceof BlockBreak || action instanceof BlockChange
                 || action instanceof ContainerOpen || action instanceof ContainerClose
                 || action instanceof ContainerSlot || action instanceof ItemDrop || action instanceof ItemPickup
-                || action instanceof Projectile || action instanceof Attack;
+                || action instanceof Projectile || action instanceof Attack || action instanceof TntPrime;
     }
 }

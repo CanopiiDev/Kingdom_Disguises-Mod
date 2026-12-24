@@ -32,5 +32,6 @@ stop
 rm -rf "$M"/npcs/npcs.json* "$M/npcs/recordings" "$M"/npcs/scenes.yml* "$M/npcs/pending-blocks.json"
 restart; run npc_e2e.js "$D" "$P" "$V" main
 restart; run npc_e2e.js "$D" "$P" "$V" restart
+restart; run scene_e2e.js "$D" "$P" "$V"
 run items_e2e.js "$D" "$P" "$V"
 restart; run kitems_e2e.js "$D" "$P" "$V" "$([ -d "$D/plugins/MythicMobs" ] && echo yes || echo no)"

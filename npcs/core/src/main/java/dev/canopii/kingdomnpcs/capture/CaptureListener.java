@@ -23,6 +23,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageAbortEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.TNTPrimeEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
@@ -42,6 +43,7 @@ import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -56,7 +58,9 @@ import java.util.logging.Logger;
 /**
  * Turns player events into recorded actions for players that are being recorded. All handlers run
  * at MONITOR priority and ignore cancelled events, so only things that actually happened are
- * recorded. Events caused by playback (items, projectiles, block changes) are filtered through
+ * recorded. The exception is block placing and breaking that a protection plugin (WorldGuard)
+ * blocked: with {@code recording.record-blocked-actions} those are recorded anyway, so a scene can
+ * be recorded on a protected set. Events caused by playback (items, projectiles, block changes) are filtered through
  * {@link PlaybackFootprint}.
  */
 public final class CaptureListener implements Listener {
@@ -64,6 +68,8 @@ public final class CaptureListener implements Listener {
     private final RecordingManager manager;
     private final PlaybackFootprint footprint;
     private final Logger logger;
+    /** Players told once that a protected area blocked them while recording. */
+    private final java.util.Set<java.util.UUID> warned = new java.util.HashSet<>();
 
     public CaptureListener(RecordingManager manager, PlaybackFootprint footprint, Logger logger) {
         this.manager = manager;
@@ -95,42 +101,68 @@ public final class CaptureListener implements Listener {
 
     // ------------------------------------------------------------------ blocks
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    /**
+     * True if a cancelled event should still be recorded: a protection plugin such as WorldGuard
+     * stopped the player, but the NPC should do it on playback (scenes put it back afterwards).
+     */
+    private boolean recordBlocked(Cancellable event, Player player) {
+        if (!event.isCancelled()) {
+            return true;
+        }
+        if (!manager.settings().recordBlocked()) {
+            return false;
+        }
+        if (warned.add(player.getUniqueId())) {
+            player.sendMessage(net.kyori.adventure.text.Component.text(
+                    "This area is protected (WorldGuard?): the world does not change now, but the block is recorded "
+                            + "and NPCs will place or break it on playback.", net.kyori.adventure.text.format.NamedTextColor.YELLOW));
+        }
+        return true;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onPlace(BlockPlaceEvent event) {
         RecordingSession session = session(event.getPlayer());
-        if (session == null) {
+        if (session == null || !recordBlocked(event, event.getPlayer())) {
             return;
         }
+        boolean blocked = event.isCancelled();
         boolean offHand = event.getHand() == EquipmentSlot.OFF_HAND;
         if (event instanceof BlockMultiPlaceEvent multi) {
             for (BlockState replaced : multi.getReplacedBlockStates()) {
                 Block block = replaced.getBlock();
-                placed(session, block, replaced.getBlockData().getAsString(), offHand);
+                placed(session, block, replaced.getBlockData().getAsString(), offHand, blocked);
             }
         } else {
-            placed(session, event.getBlockPlaced(), event.getBlockReplacedState().getBlockData().getAsString(), offHand);
+            placed(session, event.getBlockPlaced(), event.getBlockReplacedState().getBlockData().getAsString(), offHand,
+                    blocked);
         }
     }
 
-    private void placed(RecordingSession session, Block block, String previous, boolean offHand) {
+    private void placed(RecordingSession session, Block block, String previous, boolean offHand, boolean blocked) {
         Vec3i pos = pos(block);
         String now = block.getBlockData().getAsString();
-        session.watch(block.getWorld(), pos);
-        session.expect(pos, now);
+        if (!blocked) {
+            // A blocked placement is undone by the server right after this event: nothing to watch.
+            session.watch(block.getWorld(), pos);
+            session.expect(pos, now);
+        }
         session.event(new Action.BlockPlace(pos, now, previous, offHand));
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.MONITOR)
     public void onBreak(BlockBreakEvent event) {
         RecordingSession session = session(event.getPlayer());
-        if (session == null) {
+        if (session == null || !recordBlocked(event, event.getPlayer())) {
             return;
         }
         Block block = event.getBlock();
         Vec3i pos = pos(block);
         session.stopProgress();
-        session.watch(block.getWorld(), pos);
-        session.expect(pos, "minecraft:air");
+        if (!event.isCancelled()) {
+            session.watch(block.getWorld(), pos);
+            session.expect(pos, "minecraft:air");
+        }
         session.event(new Action.BlockBreak(pos, block.getBlockData().getAsString(),
                 Items.toBytes(event.getPlayer().getInventory().getItemInMainHand())));
     }
@@ -305,6 +337,28 @@ public final class CaptureListener implements Listener {
                 l.getY(), l.getZ(), v.getX(), v.getY(), v.getZ(), critical));
     }
 
+    /**
+     * TNT the player lights directly (flint and steel, fire charge, burning arrow). TNT set off by
+     * the explosion is not recorded: on playback the explosion sets it off again by itself.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onTnt(TNTPrimeEvent event) {
+        Entity priming = event.getPrimingEntity();
+        if (priming instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter) {
+            priming = shooter;
+        }
+        if (event.getCause() != TNTPrimeEvent.PrimeCause.PLAYER && event.getCause() != TNTPrimeEvent.PrimeCause.PROJECTILE) {
+            return;
+        }
+        RecordingSession session = session(priming);
+        if (session == null) {
+            return;
+        }
+        Block block = event.getBlock();
+        session.watch(block.getWorld(), pos(block));
+        session.event(new Action.TntPrime(block.getX() + 0.5, block.getY(), block.getZ() + 0.5, 0, 0.2, 0, 80, 4f));
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent event) {
         RecordingSession session = session(event.getDamager());
@@ -377,6 +431,7 @@ public final class CaptureListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
+        warned.remove(event.getPlayer().getUniqueId());
         if (manager.session(event.getPlayer()) != null) {
             manager.stop(event.getPlayer().getUniqueId()).whenComplete((recording, error) -> {
                 if (error != null) {

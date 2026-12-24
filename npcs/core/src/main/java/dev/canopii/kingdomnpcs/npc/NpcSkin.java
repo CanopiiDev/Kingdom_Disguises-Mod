@@ -21,6 +21,29 @@ public record NpcSkin(Type type, String source, String value, String signature) 
         return new NpcSkin(Type.TEXTURE, source, value, signature);
     }
 
+    /** One of the client's built-in default skins (0..17), chosen by the profile UUID. */
+    public static NpcSkin defaultSkin(int index) {
+        if (index < 0 || index >= DefaultSkins.SKIN_COUNT) {
+            throw new IllegalArgumentException("Default skin number must be 0.." + (DefaultSkins.SKIN_COUNT - 1));
+        }
+        return new NpcSkin(Type.DEFAULT, "default:" + index, null, null);
+    }
+
+    /** Index of a DEFAULT skin. */
+    public int defaultIndex() {
+        if (type == Type.STEVE) {
+            return DefaultSkins.STEVE_INDEX;
+        }
+        if (type == Type.ALEX) {
+            return DefaultSkins.ALEX_INDEX;
+        }
+        try {
+            return Integer.parseInt(source.substring(source.indexOf(':') + 1));
+        } catch (RuntimeException e) {
+            return DefaultSkins.STEVE_INDEX;
+        }
+    }
+
     public boolean hasTexture() {
         return type == Type.TEXTURE && value != null;
     }
@@ -28,6 +51,8 @@ public record NpcSkin(Type type, String source, String value, String signature) 
     public enum Type {
         STEVE,
         ALEX,
+        /** A built-in default skin picked by index (crowds use these for variety). */
+        DEFAULT,
         TEXTURE
     }
 }

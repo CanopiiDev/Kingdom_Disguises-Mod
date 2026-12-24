@@ -60,9 +60,9 @@ public final class RecordingManager {
      * @param actionBar       show a recording indicator to the recorded player
      */
     public record Settings(int defaultInterval, int journalInterval, int watchRadius, int watchTicks, int maxTicks,
-                           boolean actionBar) {
+                           boolean actionBar, boolean recordBlocked) {
         public static Settings defaults() {
-            return new Settings(1, 100, 2, 60, 20 * 60 * 60, true);
+            return new Settings(1, 100, 2, 60, 20 * 60 * 60, true, true);
         }
     }
 

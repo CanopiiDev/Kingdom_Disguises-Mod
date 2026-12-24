@@ -73,6 +73,11 @@ public final class NpcManager {
     }
 
     public LiveNpc create(String name, Location location, NpcSkin skin) {
+        return create(name, location, skin, true);
+    }
+
+    /** Creates an NPC; with {@code save} false the caller saves once after creating many (crowds). */
+    public LiveNpc create(String name, Location location, NpcSkin skin, boolean save) {
         String key = Npc.normalise(name);
         if (byName.containsKey(key)) {
             throw new IllegalArgumentException("An NPC named " + key + " already exists");
@@ -81,7 +86,9 @@ public final class NpcManager {
                 location.getY(), location.getZ(), location.getYaw(), location.getPitch());
         LiveNpc live = new LiveNpc(npc, this, false, null);
         byName.put(key, live);
-        save();
+        if (save) {
+            save();
+        }
         return live;
     }
 
@@ -99,14 +106,33 @@ public final class NpcManager {
         return live;
     }
 
+    /**
+     * Hides or shows an NPC for everyone. Returns true if it changed. The caller saves (so a batch
+     * of changes is written once).
+     */
+    public boolean setHidden(LiveNpc npc, boolean hidden) {
+        if (npc.definition().hidden() == hidden) {
+            return false;
+        }
+        npc.definition().hidden(hidden);
+        updateVisibility(npc);
+        return true;
+    }
+
     public void remove(LiveNpc npc) {
+        remove(npc, true);
+    }
+
+    public void remove(LiveNpc npc, boolean save) {
         npc.remove();
         byEntityId.values().removeIf(n -> n == npc);
         if (npc.temporary()) {
             temporary.remove(npc);
         } else {
             byName.remove(npc.name());
-            save();
+            if (save) {
+                save();
+            }
         }
     }
 
@@ -225,7 +251,7 @@ public final class NpcManager {
         World world = s.world;
         double rangeSq = settings.viewDistance() * settings.viewDistance();
         Set<UUID> shouldSee = new HashSet<>();
-        if (world != null && !npc.removed()) {
+        if (world != null && !npc.removed() && !npc.definition().hidden()) {
             int chunkX = ((int) Math.floor(s.x)) >> 4;
             int chunkZ = ((int) Math.floor(s.z)) >> 4;
             boolean chunkLoaded = world.isChunkLoaded(chunkX, chunkZ);

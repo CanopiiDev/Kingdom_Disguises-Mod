@@ -467,6 +467,16 @@ public final class RecordingCodec {
                 }
             }
             case Action.Marker a -> out.writeUTF(a.label());
+            case Action.TntPrime a -> {
+                out.writeDouble(a.x());
+                out.writeDouble(a.y());
+                out.writeDouble(a.z());
+                out.writeDouble(a.vx());
+                out.writeDouble(a.vy());
+                out.writeDouble(a.vz());
+                VarInts.write(out, a.fuse());
+                out.writeFloat(a.power());
+            }
         }
     }
 
@@ -502,6 +512,8 @@ public final class RecordingCodec {
                 yield new Action.Sound(key, volume, pitch, at);
             }
             case 21 -> new Action.Marker(in.readUTF());
+            case 22 -> new Action.TntPrime(in.readDouble(), in.readDouble(), in.readDouble(), in.readDouble(),
+                    in.readDouble(), in.readDouble(), VarInts.read(in), in.readFloat());
             default -> throw new IOException("Unknown action type " + type);
         };
     }

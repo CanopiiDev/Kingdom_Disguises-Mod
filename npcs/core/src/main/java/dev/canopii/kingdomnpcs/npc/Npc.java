@@ -29,6 +29,8 @@ public final class Npc {
     private boolean leftHanded;
     /** Sequence started when a player right-clicks the NPC, or null. */
     private String clickSequence;
+    /** Hidden NPCs are not shown to anyone (scenes hide their NPCs when they stop). */
+    private boolean hidden;
 
     public Npc(String name, UUID profileId, NpcSkin skin, String world, double x, double y, double z, float yaw,
                float pitch) {
@@ -164,5 +166,13 @@ public final class Npc {
 
     public void clickSequence(String clickSequence) {
         this.clickSequence = clickSequence;
+    }
+
+    public boolean hidden() {
+        return hidden;
+    }
+
+    public void hidden(boolean hidden) {
+        this.hidden = hidden;
     }
 }
